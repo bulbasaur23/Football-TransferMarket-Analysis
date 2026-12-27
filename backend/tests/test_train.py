@@ -1,0 +1,202 @@
+"""Tests for the final model, its single test and the saved files. All players here are made up."""
+
+import json
+
+import joblib
+import numpy as np
+import pandas as pd
+import pytest
+import sklearn
+
+from backend import train
+from backend.ml.compare_models import SETTINGS as TRIED, predict_tuning_years
+from backend.ml.labels import fair_ranges
+from backend.ml.value_model import ValueModel, errors_by_band, measure_errors, typical_value
+from backend.tests.test_value_model import valued_players
+from backend.train import main, train_and_test
+
+
+FINAL_SETTINGS = dict(train.SETTINGS)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def fewer_trees():
+    """These tests check the steps, not the accuracy, so a smaller and faster model is enough."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setitem(train.SETTINGS, "max_iter", 60)
+        yield
+
+
+@pytest.fixture(scope="module")
+def table():
+    players = valued_players()
+    players["player_id"] = np.tile(np.arange(60), 8)
+    players.loc[players["year_ending"] == 2026, "player_id"] += 20    # 40 seen before, 20 new
+    players.loc[[200, players.index[-1]], "value_eur"] = np.nan    # one in 2021/22, one in 2025/26
+    return players
+
+
+@pytest.fixture(scope="module")
+def trained(table):
+    return train_and_test(table)
+
+
+def test_the_model_chosen_in_the_comparison_is_used():
+    assert train.KIND == "boosting"
+    assert FINAL_SETTINGS == {"max_iter": 400, "max_leaf_nodes": 15}
+    assert FINAL_SETTINGS in TRIED["boosting"]
+    assert train.TEST_YEAR == 2026
+
+
+def test_final_model_learns_from_every_earlier_season_only(table, trained):
+    model, _ = trained
+    earlier = table[(table["year_ending"] < 2026) & table["value_eur"].notna()]
+    expected = ValueModel(train.KIND, train.SETTINGS).fit(earlier, table)
+    new = table[table["year_ending"] == 2026]
+    pd.testing.assert_series_equal(model.predict(new), expected.predict(new))
+
+
+def test_fair_ranges_come_from_the_same_predictions_as_the_comparison(table, trained):
+    # Players without a value still count when measuring what is normal in a season.
+    _, report = trained
+    past = predict_tuning_years(table, lambda: ValueModel(train.KIND, train.SETTINGS))
+    assert report["fair_ranges"] == fair_ranges(table.loc[past.index, "value_eur"], past)
+
+
+def test_answers_of_the_test_season_change_neither_model_nor_ranges(table, trained):
+    model, report = trained
+    changed = table.assign(value_eur=table["value_eur"].where(table["year_ending"] < 2026, 5e6))
+    other_model, other_report = train_and_test(changed)
+    new = table[table["year_ending"] == 2026]
+    pd.testing.assert_series_equal(model.predict(new), other_model.predict(new))
+    assert report["fair_ranges"] == other_report["fair_ranges"]
+    assert report["test"]["errors"] != other_report["test"]["errors"]
+
+
+def test_errors_are_reported_for_the_model_and_both_baselines(table, trained):
+    model, report = trained
+    new = table[(table["year_ending"] == 2026) & table["value_eur"].notna()]
+    earlier = table[table["year_ending"] < 2026]
+    expected = {
+        "typical value for position and age": typical_value(earlier, new),
+        "repeat last year's value": new["previous_value_eur"].astype(float),
+        "model": model.predict(new),
+    }
+    errors = report["test"]["errors"]
+    assert list(errors) == list(expected)
+    for name, predicted in expected.items():
+        assert errors[name] == pytest.approx(measure_errors(new["value_eur"], predicted))
+        bands = report["test"]["errors_by_recorded_value"][name]
+        expected_bands = errors_by_band(new["value_eur"], predicted).to_dict("index")
+        assert bands == {band: pytest.approx(values) for band, values in expected_bands.items()}
+    assert report["test"]["players"] == 59
+    assert report["test"]["beats_both_baselines"] is train.beats_baselines(errors)
+
+
+def test_a_model_that_loses_is_reported_as_losing(table):
+    # Last year's value is made perfect in the test season, so the model cannot beat repeating it.
+    perfect = table["previous_value_eur"].where(table["year_ending"] < 2026, table["value_eur"].fillna(1e6))
+    _, report = train_and_test(table.assign(previous_value_eur=perfect))
+    assert report["test"]["beats_both_baselines"] is False
+
+
+def test_a_player_seen_only_years_ago_was_still_seen_before(table):
+    only_2018 = table.copy()
+    only_2018.loc[only_2018["year_ending"].between(2019, 2025), "player_id"] += 1000
+    _, report = train_and_test(only_2018)
+    assert report["test"]["seen_before"]["players"] == 40
+
+
+def test_nothing_is_saved_when_a_result_is_not_a_number(table, tmp_path):
+    all_seen = table.assign(player_id=1)    # no new players, so their average error does not exist
+    all_seen.to_csv(tmp_path / "players_table.csv", index=False)
+    with pytest.raises(ValueError):
+        main(tmp_path)
+    assert [file.name for file in tmp_path.iterdir()] == ["players_table.csv"]
+
+
+def test_each_error_table_is_printed_under_its_own_name(trained, capsys):
+    _, report = trained
+    train.print_report(report)
+    printed = capsys.readouterr().out
+    for name, bands in report["test"]["errors_by_recorded_value"].items():
+        section = printed.split(f"Errors by recorded value, {name}\n")[1].split("\n\n")[0]
+        assert section == pd.DataFrame(bands).T.round(3).to_string()
+
+
+def test_labels_are_counted_by_recorded_value(trained):
+    _, report = trained
+    counts = report["test"]["labels"]
+    assert sum(counts["all"].values()) == 59
+    assert set(counts["all"]) == {"undervalued", "fairly_valued", "overvalued"}
+    for label, total in counts["all"].items():
+        assert total == sum(band[label] for name, band in counts.items() if name != "all")
+
+
+def test_labels_by_hand():
+    ranges = [{"from_eur": 0, "to_eur": None, "low": 0.5, "high": 2.0, "players": 9}]
+    recorded, predicted = pd.Series([1e6, 2e6, 9e6]), pd.Series([4e6, 2e6, 1e6])
+    counts = train.count_labels(recorded, predicted, ranges)
+    assert counts["all"] == {"undervalued": 1, "fairly_valued": 1, "overvalued": 1}
+    assert counts["under €3m"] == {"undervalued": 1, "fairly_valued": 1, "overvalued": 0}
+    assert counts["€8m-20m"] == {"undervalued": 0, "fairly_valued": 0, "overvalued": 1}
+
+
+def test_players_seen_before_and_new_ones_are_reported_apart(trained):
+    _, report = trained
+    seen, new = report["test"]["seen_before"], report["test"]["new_players"]
+    assert (seen["players"], new["players"]) == (40, 19)
+    both = (40 * seen["log_error"] + 19 * new["log_error"]) / 59
+    assert both == pytest.approx(report["test"]["errors"]["model"]["log_error"])
+
+
+@pytest.mark.parametrize("model, repeat, typical, passed", [
+    ((0.2, 3), (0.4, 5), (0.8, 9), True), ((0.2, 6), (0.4, 5), (0.8, 9), False),
+    ((0.5, 3), (0.4, 5), (0.8, 9), False), ((0.2, 3), (0.4, 5), (0.1, 9), False),
+])
+def test_passing_means_beating_both_baselines_on_both_errors(model, repeat, typical, passed):
+    errors = {name: dict(zip(["log_error", "average_error_eur"], pair))
+              for name, pair in {"typical": typical, "repeat": repeat, "model": model}.items()}
+    assert train.beats_baselines(errors) is passed
+
+
+def test_a_rehearsal_does_not_look_at_later_seasons(table):
+    table = table.copy()
+    table.loc[table["year_ending"] == 2025, "player_id"] += 20    # some new players in 2024/25 too
+    model, report = train_and_test(table, test_year=2025)
+    _, without_2026 = train_and_test(table[table["year_ending"] < 2026], test_year=2025)
+    assert report == without_2026
+    assert report["test"]["season"] == "2024/25"
+    assert max(model.seasons["leagues"].index.get_level_values("year_ending")) == 2025
+
+
+@pytest.fixture(scope="module")
+def saved(table, tmp_path_factory):
+    folder = tmp_path_factory.mktemp("artifacts")
+    table.to_csv(folder / "players_table.csv", index=False)
+    main(folder)
+    return folder
+
+
+def test_command_saves_a_model_that_predicts_the_same(table, trained, saved):
+    model, report = trained
+    new = table[table["year_ending"] == 2026]
+    np.testing.assert_allclose(joblib.load(saved / "value_model.joblib").predict(new), model.predict(new))
+
+    metadata = json.loads((saved / "metadata.json").read_text(encoding="utf-8"))
+    assert metadata["versions"]["scikit-learn"] == sklearn.__version__
+    assert metadata["model"] == {
+        "kind": "boosting", "trained_on": 419,
+        "settings": {**train.SETTINGS, "learning_rate": 0.05, "random_state": 0},
+    }
+    assert metadata["test"]["labels"] == report["test"]["labels"]
+    assert metadata["test"]["errors"]["model"] == pytest.approx(report["test"]["errors"]["model"])
+    for band, expected in zip(metadata["fair_ranges"], report["fair_ranges"], strict=True):
+        assert band == pytest.approx(expected)
+
+
+def test_running_the_command_again_gives_identical_files(saved):
+    files = [saved / "metadata.json", saved / "value_model.joblib"]
+    first = [file.read_bytes() for file in files]
+    main(saved)
+    assert [file.read_bytes() for file in files] == first

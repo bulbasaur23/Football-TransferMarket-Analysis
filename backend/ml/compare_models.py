@@ -25,10 +25,10 @@ VERSIONS = {
 NEEDED_CUT = 0.05
 
 
-def predict_tuning_years(table, make_model):
+def predict_tuning_years(table, make_model, years=TUNING_YEARS):
     """Predict each tuning year with a new model that has seen only the years before it."""
     predictions = []
-    for year in TUNING_YEARS:
+    for year in years:
         known = table[table["year_ending"] <= year]
         valued = known[known["value_eur"].notna()]
         model = make_model().fit(valued[valued["year_ending"] < year], known)
