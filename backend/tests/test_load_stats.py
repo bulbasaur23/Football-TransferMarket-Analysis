@@ -9,15 +9,18 @@ from backend.data.load_stats import NEW_FILE, OLD_FILE, load_stats
 
 OLD_ROW = {
     "league": "ENG-Premier League", "season": "2324", "team": "Old Club", "player": "Old Player",
-    "pos_": "FW", "born_": "1998", "Playing Time_Min": "900", "Team Success_PPM": "1,5",
+    "nation_": "BRA", "pos_": "FW", "born_": "1998", "Playing Time_MP": "12",
+    "Playing Time_Starts": "10", "Playing Time_Min": "900", "Team Success_PPM": "1,5",
     "Performance_Gls": "3", "Performance_Ast": "2", "Standard_Sh": "20", "Standard_SoT": "8",
     "Performance_Crs": "10", "Performance_Fld": "11", "Performance_Int": "12",
     "Performance_TklW": "13", "Performance_PK": "0", "Performance_PKatt": "0",
+    "Performance_CrdY": "6", "Performance_CrdR": "1",
 }
 NEW_ROW = {
-    "Rk": "1", "Player": "New Player", "Pos": "MF", "Squad": "New Club", "Comp": "es La Liga",
-    "Born": "2001", "Min": "1000", "PPM": "1.25", "Gls": "4", "Ast": "5", "Sh": "30", "SoT": "9",
+    "Rk": "1", "Player": "New Player", "Nation": "es ESP", "Pos": "MF", "Squad": "New Club", "Comp": "es La Liga",
+    "Born": "2001", "MP": "14", "Starts": "11", "Min": "1000", "PPM": "1.25", "Gls": "4", "Ast": "5", "Sh": "30", "SoT": "9",
     "Crs": "14", "Fld": "15", "Int": "16", "TklW": "17", "PK": "1", "PKatt": "2",
+    "CrdY": "7", "CrdR": "2",
 }
 
 
@@ -54,15 +57,19 @@ def test_both_files_become_one_table_with_the_same_columns(load):
     table, _ = load()
     assert only(table, "Old Player").to_dict() == {
         "year_ending": 2024, "league": "premier_league", "club": "Old Club", "player": "Old Player",
-        "birth_year": 1998, "source_position": "FW", "minutes": 900, "team_points_per_match": 1.5,
+        "nation": "BRA", "birth_year": 1998, "source_position": "FW", "matches": 12, "starts": 10,
+        "minutes": 900, "team_points_per_match": 1.5,
         "goals": 3, "assists": 2, "shots": 20, "shots_on_target": 8, "crosses": 10,
         "fouls_won": 11, "interceptions": 12, "tackles_won": 13,
+        "yellow_cards": 6, "red_cards": 1,
     }
     assert only(table, "New Player").to_dict() == {
         "year_ending": 2026, "league": "la_liga", "club": "New Club", "player": "New Player",
-        "birth_year": 2001, "source_position": "MF", "minutes": 1000, "team_points_per_match": 1.25,
+        "nation": "ESP", "birth_year": 2001, "source_position": "MF", "matches": 14, "starts": 11,
+        "minutes": 1000, "team_points_per_match": 1.25,
         "goals": 4, "assists": 5, "shots": 30, "shots_on_target": 9, "crosses": 14,
         "fouls_won": 15, "interceptions": 16, "tackles_won": 17,
+        "yellow_cards": 7, "red_cards": 2,
     }
 
 
@@ -108,6 +115,11 @@ def test_blank_stat_stays_blank_and_does_not_become_zero(load):
 def test_row_without_a_position_is_kept(load):
     table, _ = load(old=[{"pos_": ""}, {"player": "Other"}])
     assert pd.isna(only(table, "Old Player")["source_position"])
+
+
+def test_row_without_a_nation_is_kept(load):
+    table, _ = load(new=[{"Nation": ""}, {"Player": "Other"}])
+    assert pd.isna(only(table, "New Player")["nation"])
 
 
 def test_row_without_a_birth_year_is_kept(load):
@@ -171,6 +183,11 @@ def test_invalid_number_is_an_error_that_names_the_file_and_column(load, old, ne
 def test_unknown_league_is_an_error(load):
     with pytest.raises(ValueError, match="new.csv.*pt Primeira Liga"):
         load(new=[{"Comp": "pt Primeira Liga"}])
+
+
+def test_unexpected_nation_format_is_an_error(load):
+    with pytest.raises(ValueError, match="new.csv.*Spain"):
+        load(new=[{}, {"Nation": "Spain"}])
 
 
 def test_missing_column_is_an_error(load, tmp_path):
@@ -240,6 +257,21 @@ def test_real_goals_shots_on_target_and_shots_are_possible(real):
     table, _ = real
     assert not (table["goals"] > table["shots_on_target"]).any()
     assert not (table["shots_on_target"] > table["shots"]).any()
+
+
+@needs_real_files
+def test_real_starts_are_never_above_matches(real):
+    table, _ = real
+    assert table["matches"].between(1, 38).all()
+    assert not (table["starts"] > table["matches"]).any()
+
+
+@needs_real_files
+def test_real_nations_are_written_the_same_way_in_both_files(real):
+    table, _ = real
+    assert table["nation"].dropna().str.fullmatch("[A-Z]{3}").all()
+    # Mbappé played in the years covered by both files.
+    assert table.loc[table["player"] == "Kylian Mbappé", "nation"].unique().tolist() == ["FRA"]
 
 
 @needs_real_files

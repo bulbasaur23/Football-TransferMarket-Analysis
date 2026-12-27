@@ -18,10 +18,13 @@ TEXT_COLUMNS = {
     "league": ("league", "Comp"),
     "club": ("team", "Squad"),
     "player": ("player", "Player"),
+    "nation": ("nation_", "Nation"),
     "source_position": ("pos_", "Pos"),
 }
 NUMBER_COLUMNS = {
     "birth_year": ("born_", "Born"),
+    "matches": ("Playing Time_MP", "MP"),
+    "starts": ("Playing Time_Starts", "Starts"),
     "minutes": ("Playing Time_Min", "Min"),
     "team_points_per_match": ("Team Success_PPM", "PPM"),
     "goals": ("Performance_Gls", "Gls"),
@@ -32,6 +35,8 @@ NUMBER_COLUMNS = {
     "fouls_won": ("Performance_Fld", "Fld"),
     "interceptions": ("Performance_Int", "Int"),
     "tackles_won": ("Performance_TklW", "TklW"),
+    "yellow_cards": ("Performance_CrdY", "CrdY"),
+    "red_cards": ("Performance_CrdR", "CrdR"),
 }
 # The only number column that is not a whole number.
 DECIMAL_COLUMN = "team_points_per_match"
@@ -115,6 +120,13 @@ def read_file(path, text_names, number_names, separator, decimal):
     if unknown:
         raise ValueError(f"{path.name}: unknown leagues {unknown}")
     table["league"] = table["league"].map(LEAGUES)
+
+    # One file writes "ESP" and the other "es ESP". Keep the code in capitals.
+    codes = table["nation"].str.split().str[-1]
+    odd = table["nation"][codes.notna() & ~codes.str.fullmatch("[A-Z]{3}", na=False)]
+    if len(odd) > 0:
+        raise ValueError(f"{path.name}: unexpected nations {odd.unique()[:5].tolist()}")
+    table["nation"] = codes
     return table
 
 
