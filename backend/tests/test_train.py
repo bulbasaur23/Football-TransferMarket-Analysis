@@ -9,8 +9,12 @@ import pytest
 import sklearn
 
 from backend import train
+from backend.data.match_players import clean_name
+from backend.ml import clusters
+from backend.ml.clusters import assign_groups, scale_style
 from backend.ml.compare_models import SETTINGS as TRIED, predict_tuning_years
 from backend.ml.labels import fair_ranges
+from backend.ml.features import INPUTS, STATS
 from backend.ml.value_model import ValueModel, errors_by_band, measure_errors, typical_value
 from backend.tests.test_value_model import valued_players
 from backend.train import main, train_and_test
@@ -24,6 +28,9 @@ def fewer_trees():
     """These tests check the steps, not the accuracy, so a smaller and faster model is enough."""
     with pytest.MonkeyPatch.context() as patch:
         patch.setitem(train.SETTINGS, "max_iter", 60)
+        # Only 12 made-up players per position, so the groups must be allowed to be small.
+        patch.setattr(clusters, "SMALLEST_GROUP", 1)
+        patch.setattr(clusters, "GROUP_COUNTS", [2, 3])
         yield
 
 
@@ -32,6 +39,14 @@ def table():
     players = valued_players()
     players["player_id"] = np.tile(np.arange(60), 8)
     players.loc[players["year_ending"] == 2026, "player_id"] += 20    # 40 seen before, 20 new
+    first, second = players.index[players["year_ending"] == 2026][:2]
+    players.loc[[first, second], "player_id"] = [21, 20]    # the saved list must be put in order
+    players["name"] = "Player " + players["player_id"].astype(str)
+    players.loc[players.index[-2], "name"] = "Łukasz Müller-Öz"
+    players["clubs"] = "Real Example"
+    players.loc[players.index[-2], "clubs"] = "First FC / Second FC"
+    players["birth_date"] = "1999-12-31"
+    players["value_date"] = "2026-06-03"
     players.loc[[200, players.index[-1]], "value_eur"] = np.nan    # one in 2021/22, one in 2025/26
     return players
 
@@ -196,7 +211,61 @@ def test_command_saves_a_model_that_predicts_the_same(table, trained, saved):
 
 
 def test_running_the_command_again_gives_identical_files(saved):
-    files = [saved / "metadata.json", saved / "value_model.joblib"]
+    files = [saved / name for name in ("metadata.json", "known_players.json", "value_model.joblib", "clusters.joblib")]
     first = [file.read_bytes() for file in files]
     main(saved)
     assert [file.read_bytes() for file in files] == first
+
+
+@pytest.fixture(scope="module")
+def known(saved):
+    return json.loads((saved / "known_players.json").read_text(encoding="utf-8"))
+
+
+def test_every_player_of_the_last_season_is_saved_with_the_exact_inputs(table, known):
+    latest = table[table["year_ending"] == 2026]
+    assert [player["id"] for player in known] == sorted(latest["player_id"])
+    by_id = latest.set_index("player_id")
+    for player in known:
+        assert list(player["inputs"]) == INPUTS
+        assert player["inputs"] == by_id.loc[player["id"], INPUTS].to_dict()
+    assert isinstance(known[0]["inputs"]["age"], int)
+
+
+def test_names_clubs_and_birth_year_are_ready_for_the_search(table, known):
+    special = next(player for player in known if player["id"] == table["player_id"].iloc[-2])
+    assert special["name"] == "Łukasz Müller-Öz"
+    assert special["search_name"] == clean_name("Łukasz Müller-Öz")
+    assert special["clubs"] == ["First FC", "Second FC"]
+    assert special["birth_year"] == 1999
+
+
+def test_recorded_value_and_date_or_none(table, known):
+    without = [player["id"] for player in known if player["recorded_value"] is None]
+    assert without == [table["player_id"].iloc[-1]]
+    values = table[table["year_ending"] == 2026].set_index("player_id")["value_eur"]
+    for player in known:
+        if player["recorded_value"]:
+            assert player["recorded_value"] == {"eur": round(values[player["id"]]), "date": "2026-06-03"}
+
+
+def test_groups_and_style_are_saved_and_can_be_repeated(table, trained, saved, known):
+    model, _ = trained
+    latest = table[table["year_ending"] == 2026].sort_values("player_id")
+    groups = joblib.load(saved / "clusters.joblib")
+    expected = assign_groups(latest, model.seasons, groups)
+    assert [player["group"] for player in known] == expected["group"].tolist()
+    assert [player["near_edge"] for player in known] == expected["near_edge"].tolist()
+    style = pd.DataFrame([player["style"] for player in known])
+    np.testing.assert_allclose(style[STATS], scale_style(latest, model.seasons))
+
+
+def test_groups_are_made_without_players_who_have_no_value(table, trained, saved):
+    model, _ = trained
+    pool = table[(table["year_ending"] == 2026) & table["value_eur"].notna()]
+    groups, report = clusters.fit_groups(pool, model.seasons)
+    np.testing.assert_allclose(
+        joblib.load(saved / "clusters.joblib")["striker"].cluster_centers_, groups["striker"].cluster_centers_)
+    metadata = json.loads((saved / "metadata.json").read_text(encoding="utf-8"))
+    assert metadata["groups"]["striker"]["group_count"] == report["striker"]["group_count"]
+    assert sum(group["size"] for position in metadata["groups"].values() for group in position["groups"]) == 59

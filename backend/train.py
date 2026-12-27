@@ -1,4 +1,4 @@
-"""Command 2: train the final value model, test it on the last season and save the results.
+"""Command 2: train and test the final value model, group the players by style, and save the results.
 
 Run from the project folder, after build_data:  python -m backend.train
 """
@@ -10,7 +10,10 @@ import pandas as pd
 import sklearn
 
 from backend.build_data import ARTIFACTS
+from backend.data.match_players import clean_name
+from backend.ml.clusters import SEEDS, assign_groups, fit_groups, scale_style
 from backend.ml.compare_models import TUNING_YEARS, LastYearsValue, TypicalValue, predict_tuning_years
+from backend.ml.features import INPUTS
 from backend.ml.labels import LABELS, fair_ranges, give_label
 from backend.ml.value_model import VALUE_BANDS, ValueModel, errors_by_band, measure_errors
 
@@ -79,8 +82,36 @@ def count_labels(recorded, predicted, ranges):
     return {name: {label: int((group == label).sum()) for label in LABELS} for name, group in groups.items()}
 
 
+def list_known_players(latest, seasons, groups):
+    """Return everything the website needs about each player of the last season."""
+    latest = latest.sort_values("player_id").reset_index(drop=True)
+    found, style = assign_groups(latest, seasons, groups), scale_style(latest, seasons)
+    players = []
+    for number, player in enumerate(latest.to_dict("records")):
+        has_value = pd.notna(player["value_eur"])
+        players.append({
+            "id": player["player_id"],
+            "name": player["name"],
+            "search_name": clean_name(player["name"]),
+            "clubs": player["clubs"].split(" / "),
+            "birth_year": int(player["birth_date"][:4]),
+            "inputs": {name: player[name] for name in INPUTS},
+            "recorded_value": {"eur": round(player["value_eur"]), "date": player["value_date"]} if has_value else None,
+            "group": int(found["group"][number]),
+            "near_edge": bool(found["near_edge"][number]),
+            "style": style.loc[number].to_dict(),
+        })
+    return players
+
+
 def main(folder=ARTIFACTS):
-    model, report = train_and_test(pd.read_csv(folder / "players_table.csv"))
+    table = pd.read_csv(folder / "players_table.csv")
+    model, report = train_and_test(table)
+    latest = table[table["year_ending"] == TEST_YEAR]
+    # Players without a recorded value get a group, but are never recommended.
+    groups, group_report = fit_groups(latest[latest["value_eur"].notna()], model.seasons)
+    known_players = list_known_players(latest, model.seasons, groups)
+
     used = model.model.get_params()
     settings = {name: used[name] for name in ("max_iter", "max_leaf_nodes", "learning_rate", "random_state")}
     metadata = {
@@ -88,13 +119,28 @@ def main(folder=ARTIFACTS):
         "model": {"kind": KIND, "settings": settings, "trained_on": report["trained_on"]},
         "fair_ranges": report["fair_ranges"],
         "test": report["test"],
+        "groups": group_report,
     }
     # A blank result is an error here, before anything is saved.
-    text = json.dumps(metadata, indent=2, ensure_ascii=False, allow_nan=False)
-    (folder / "metadata.json").write_text(text, encoding="utf-8", newline="\n")
+    texts = {name: json.dumps(content, indent=2, ensure_ascii=False, allow_nan=False)
+             for name, content in {"metadata.json": metadata, "known_players.json": known_players}.items()}
+    for name, text in texts.items():
+        (folder / name).write_text(text, encoding="utf-8", newline="\n")
     joblib.dump(model, folder / "value_model.joblib")
+    joblib.dump(groups, folder / "clusters.joblib")
     print_report(report)
-    print(f"\nSaved value_model.joblib and metadata.json in {folder}")
+    print_groups(group_report)
+    print(f"\nSaved {', '.join(texts)}, value_model.joblib and clusters.joblib in {folder}")
+
+
+def print_groups(report):
+    for position, choice in report.items():
+        print(f"\nPlaying style groups, {position}: {choice['group_count']} "
+              f"(same choice with {choice['seeds_with_same_choice']} of {len(SEEDS)} seeds, "
+              f"lowest agreement {choice['lowest_agreement']:.2f})")
+        print(pd.DataFrame(choice["tried"]).round(3).to_string(index=False))
+        for group in choice["groups"]:
+            print(f"  {group['size']} players: {group['description']}")
 
 
 def print_report(report):
