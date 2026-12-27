@@ -38,11 +38,11 @@ PLAYERS = [
 
 
 @pytest.fixture
-def app(tmp_path):
-    (tmp_path / "known_players.json").write_text(json.dumps(PLAYERS), encoding="utf-8")
-    app = create_app(tmp_path)
+def app(files):
+    (files / "known_players.json").write_text(json.dumps(PLAYERS), encoding="utf-8")
+    app = create_app(files)
 
-    # /predict comes in task 3.2. This stand-in only checks its input, and crashes for one name.
+    # Uses the same checks as /api/predict, but shows what came through, and crashes for one name.
     @app.post("/check")
     def check(request: PredictRequest):
         if request.player_name == "crash":
@@ -165,12 +165,12 @@ def test_typical_range_is_the_middle_half_for_each_position(client):
     assert "centre_back" not in ages                     # nobody to measure
 
 
-def test_typical_range_is_rounded_to_the_step(tmp_path):
+def test_typical_range_is_rounded_to_the_step(files):
     values = [(0.11, 4_100_000), (0.12, 4_200_000), (0.16, 4_390_000), (0.20, 4_500_000)]
     players = [known(number, "A", crosses_per_90=crosses, previous_value_eur=value)
                for number, (crosses, value) in enumerate(values)]
-    (tmp_path / "known_players.json").write_text(json.dumps(players), encoding="utf-8")
-    with TestClient(create_app(tmp_path)) as client:
+    (files / "known_players.json").write_text(json.dumps(players), encoding="utf-8")
+    with TestClient(create_app(files)) as client:
         items = {item["key"]: item for item in client.get("/api/options").json()["inputs"]}
     assert items["crosses_per_90"]["typical"]["all"] == {"low": 0.12, "high": 0.17}    # exactly 0.1175 and 0.17
     assert items["previous_value_eur"]["typical"]["all"] == {

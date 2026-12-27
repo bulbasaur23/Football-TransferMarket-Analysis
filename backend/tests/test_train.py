@@ -1,6 +1,7 @@
 """Tests for the final model, its single test and the saved files. All players here are made up."""
 
 import json
+from contextlib import contextmanager
 
 import joblib
 import numpy as np
@@ -15,7 +16,7 @@ from backend.ml.clusters import assign_groups, scale_style
 from backend.ml.compare_models import SETTINGS as TRIED, predict_tuning_years
 from backend.ml.labels import fair_ranges
 from backend.ml.features import INPUTS, STATS
-from backend.ml.value_model import ValueModel, errors_by_band, measure_errors, typical_value
+from backend.ml.value_model import ValueModel, errors_by_band, measure_errors, restate_prices, typical_value
 from backend.tests.test_value_model import valued_players
 from backend.train import main, train_and_test
 
@@ -25,6 +26,12 @@ FINAL_SETTINGS = dict(train.SETTINGS)
 
 @pytest.fixture(scope="module", autouse=True)
 def fewer_trees():
+    with small_models():
+        yield
+
+
+@contextmanager
+def small_models():
     """These tests check the steps, not the accuracy, so a smaller and faster model is enough."""
     with pytest.MonkeyPatch.context() as patch:
         patch.setitem(train.SETTINGS, "max_iter", 60)
@@ -36,6 +43,10 @@ def fewer_trees():
 
 @pytest.fixture(scope="module")
 def table():
+    return made_up_table()
+
+
+def made_up_table():
     players = valued_players()
     players["player_id"] = np.tile(np.arange(60), 8)
     players.loc[players["year_ending"] == 2026, "player_id"] += 20    # 40 seen before, 20 new
@@ -211,6 +222,17 @@ def test_command_saves_a_model_that_predicts_the_same(table, trained, saved):
     assert metadata["test"]["errors"]["model"] == pytest.approx(report["test"]["errors"]["model"])
     for band, expected in zip(metadata["fair_ranges"], report["fair_ranges"], strict=True):
         assert band == pytest.approx(expected)
+
+
+def test_ranges_the_model_learned_from_are_saved(table, saved):
+    """Older values are raised to the latest prices before the model learns from them."""
+    learned = restate_prices(table[(table["year_ending"] < 2026) & table["value_eur"].notna()])
+    seen = json.loads((saved / "metadata.json").read_text(encoding="utf-8"))["seen"]
+    assert set(seen) == set(learned["position"])
+    for position, ranges in seen.items():
+        rows = learned[learned["position"] == position]
+        assert ranges == {
+            name: {"low": round(rows[name].min(), 2), "high": round(rows[name].max(), 2)} for name in INPUTS[2:]}
 
 
 def test_saved_settings_are_read_from_the_trained_model(table, tmp_path, monkeypatch, capsys):

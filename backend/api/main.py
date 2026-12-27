@@ -3,7 +3,6 @@
 Run from the project folder, after backend.train:  python -m uvicorn backend.api.main:app
 """
 
-import json
 from contextlib import asynccontextmanager
 
 import pandas as pd
@@ -12,7 +11,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.exceptions import HTTPException
 
-from backend.api.schemas import CHOICES, INPUT_TEXT, STEPS, explain_errors
+from backend.api.schemas import CHOICES, INPUT_TEXT, STEPS, PredictRequest, explain_errors
+from backend.api.service import Service
 from backend.build_data import ARTIFACTS
 from backend.data.build_table import LIMITS
 
@@ -24,14 +24,9 @@ routes = APIRouter(prefix="/api")
 def create_app(folder=ARTIFACTS):
     @asynccontextmanager
     async def load_files(app):
-        """Read the saved players once, when the server starts."""
-        file = folder / "known_players.json"
-        if not file.exists():
-            raise RuntimeError(f"{file} is missing. Run this first: python -m backend.train")
-        players = json.loads(file.read_text(encoding="utf-8"))
-        players.sort(key=lambda player: player["search_name"])
-        app.state.players = {player["id"]: player for player in players}
-        app.state.options = describe_inputs(players)
+        """Read the saved models and players once, when the server starts."""
+        app.state.service = Service(folder)
+        app.state.options = describe_inputs(app.state.service.players.values())
         yield
 
     app = FastAPI(title="Football market value", lifespan=load_files)
@@ -43,7 +38,7 @@ def create_app(folder=ARTIFACTS):
     return app
 
 
-# Addresses. The recorded value is never part of these answers.
+# Addresses. Only /predict may send the chosen player's recorded value, and only with a label.
 
 
 def open_docs():
@@ -66,16 +61,21 @@ def players(request: Request):
     return [
         {**{key: player[key] for key in ("id", "name", "search_name", "clubs", "birth_year")},
          "position": player["inputs"]["position"]}
-        for player in request.app.state.players.values()
+        for player in request.app.state.service.players.values()
     ]
 
 
 @routes.get("/players/{player_id}")
 def one_player(player_id: int, request: Request):
-    player = request.app.state.players.get(player_id)
+    player = request.app.state.service.players.get(player_id)
     if player is None:
         return answer_error(404, "player_not_found", "This player is not in our list.")
     return {**{key: player[key] for key in ("id", "name", "clubs")}, "period": PERIOD, "inputs": player["inputs"]}
+
+
+@routes.post("/predict")
+def predict(asked: PredictRequest, request: Request):
+    return request.app.state.service.predict(asked.player_id, asked.player_name, asked.inputs.model_dump())
 
 
 # Form description

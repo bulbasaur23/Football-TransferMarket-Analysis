@@ -15,7 +15,7 @@ from backend.ml.clusters import SEEDS, assign_groups, fit_groups, scale_style
 from backend.ml.compare_models import BASELINES, TUNING_YEARS, predict_tuning_years
 from backend.ml.features import INPUTS
 from backend.ml.labels import LABELS, fair_ranges, give_label
-from backend.ml.value_model import VALUE_BANDS, ValueModel, errors_by_band, measure_errors
+from backend.ml.value_model import VALUE_BANDS, ValueModel, errors_by_band, measure_errors, restate_prices
 
 # Chosen by backend.ml.compare_models on 2021/22 to 2024/25. The test season plays no part in it.
 KIND = "boosting"
@@ -41,7 +41,19 @@ def train_and_test(table, test_year=TEST_YEAR):
     return model, {
         "trained_on": len(train),
         "fair_ranges": ranges,
+        "seen": seen_ranges(train),
         "test": report_test(train, test, predictions, ranges),
+    }
+
+
+def seen_ranges(train):
+    """Return the lowest and highest number of each input the model learned from, for each position."""
+    train = restate_prices(train)    # the model learns from older values at the latest prices
+    numbers = [name for name in INPUTS if name not in ("position", "league")]
+    return {
+        position: {name: {"low": round(rows[name].min().item(), 2), "high": round(rows[name].max().item(), 2)}
+                   for name in numbers}
+        for position, rows in train.groupby("position")
     }
 
 
@@ -117,6 +129,7 @@ def main(folder=ARTIFACTS):
         "versions": {"scikit-learn": sklearn.__version__, "pandas": pd.__version__},
         "model": {"kind": KIND, "settings": settings, "trained_on": report["trained_on"]},
         "fair_ranges": report["fair_ranges"],
+        "seen": report["seen"],
         "test": {"note": TEST_NOTE, **report["test"]},
         "groups": group_report,
     }

@@ -31,11 +31,16 @@ def fair_ranges(recorded, predicted):
     return ranges
 
 
+def find_range(predicted, ranges):
+    """Return the fair range for a predicted value."""
+    return [band for band in ranges if predicted >= band["from_eur"]][-1]
+
+
 def give_label(recorded, predicted, ranges):
     """Label one player. The edges of the range count as fair."""
     if pd.isna(recorded) or not predicted > 0:
         raise ValueError(f"A label needs a recorded and a predicted value, got {recorded} and {predicted}")
-    band = [band for band in ranges if predicted >= band["from_eur"]][-1]
+    band = find_range(predicted, ranges)
     ratio = recorded / predicted
     if ratio < band["low"]:
         return "undervalued"
