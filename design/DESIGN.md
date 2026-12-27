@@ -4,7 +4,7 @@ This file says how the website looks, what it says, and how it behaves.
 The working sample is [full-design.html](full-design.html). Open it and use the menu at the top to see every state.
 If this file and the sample disagree, ask the project owner. Don't guess.
 
-"Player Worth" is a placeholder name.
+The website is called **FootStatsEval**, written exactly like this.
 
 ## The idea
 
@@ -46,7 +46,7 @@ In the first two charts, whiskey is this player or the prediction, and cream is 
 ## Text
 
 - Headings and numbers: Franklin Gothic Medium. Other text: Franklin Gothic Book.
-- These fonts belong to Windows and can't ship with the project. The planned free replacement is Libre Franklin. **Not downloaded yet: check the licence and ask the project owner first.**
+- These fonts belong to Windows and can't ship with the project. The website uses Libre Franklin instead, a free font that looks very similar. **Not downloaded yet: check the licence first, and confirm the download with the project owner.**
 - Normal text is 19 px. Nothing is smaller than 16 px, also inside charts. Charts are drawn at their real size and are not shrunk.
 - Sizes are set in `rem`, so the page follows a larger text setting in the browser.
 
