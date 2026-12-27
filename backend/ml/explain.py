@@ -42,17 +42,23 @@ def find_drivers(model, row, predicted, typical):
     return sorted(drivers, key=lambda driver: -abs(driver["effect_eur"]))
 
 
-def describe_style(inputs, similar, everyone):
-    """Rank the eight playing stats of a player and of the similar players within the position."""
+def rank_stats(inputs, everyone):
+    """Return the eight playing stats of one player, each with its rank from 0 to 100 within the position."""
     same = everyone[everyone["position"] == inputs["position"]]
+    return [{"key": name, "value": inputs[name], "percentile": share_below(inputs[name], same[name])}
+            for name in STATS]
+
+
+def describe_style(inputs, similar, everyone):
+    """Rank a player's stats, with the lowest and highest rank among the similar players.
+
+    Each similar player is a list from rank_stats.
+    """
     stats = []
-    for name in STATS:
-        ranks = [share_below(player[name], same[name]) for player in similar]
-        stats.append({
-            "key": name, "value": inputs[name], "percentile": share_below(inputs[name], same[name]),
-            "similar_low": min(ranks, default=None), "similar_high": max(ranks, default=None),
-        })
-    return {"pool_size": len(same), "stats": stats}
+    for place, stat in enumerate(rank_stats(inputs, everyone)):
+        ranks = [player[place]["percentile"] for player in similar]
+        stats.append({**stat, "similar_low": min(ranks, default=None), "similar_high": max(ranks, default=None)})
+    return {"pool_size": int((everyone["position"] == inputs["position"]).sum()), "stats": stats}
 
 
 def share_below(value, others):

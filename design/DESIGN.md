@@ -198,7 +198,6 @@ Every label has "Not a buying tip" under it. It explains that the prediction res
 ## Still open
 
 - The free font still has to be downloaded.
-- `/api/predict` doesn't send the eight ranks of the similar players, which chart 2 needs. Either the page asks for each player separately, or the backend adds them. The project owner decides before stage 5.
 - `/api/options` lets the matches slider start below 10, but 900 minutes need at least 10 matches. The sample starts it at 10.
 - On a 360 px phone with doubled text, the long position name is cut off in its closed list.
 - Not tested on a real phone, with a screen reader, or in Firefox and Safari.

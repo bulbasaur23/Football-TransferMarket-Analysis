@@ -8,7 +8,7 @@ import sklearn
 
 from backend.api.schemas import EUROS, INPUT_TEXT
 from backend.ml.clusters import assign_groups, closest_players, scale_style
-from backend.ml.explain import describe_style, find_drivers
+from backend.ml.explain import describe_style, find_drivers, rank_stats
 from backend.ml.labels import find_range, give_label
 from backend.train import TEST_YEAR
 
@@ -58,8 +58,7 @@ class Service:
             "comparison": self.compare(player_id, player_name, inputs, predicted),
             "group": group,
             "similar_players": similar,
-            "style_profile": describe_style(
-                inputs, [self.players[player["id"]]["inputs"] for player in similar], self.everyone),
+            "style_profile": describe_style(inputs, [player["stats"] for player in similar], self.everyone),
             "drivers": find_drivers(self.model, row, predicted, self.metadata["typical"][inputs["position"]]),
             "warnings": warnings,
         }
@@ -110,7 +109,7 @@ class Service:
         return {
             "id": player["id"], "name": player["name"], "clubs": player["clubs"],
             "age": player["inputs"]["age"], "league": player["inputs"]["league"],
-            "recorded_value": player["recorded_value"],
+            "recorded_value": player["recorded_value"], "stats": rank_stats(player["inputs"], self.everyone),
         }
 
     def warn_about_inputs(self, inputs):

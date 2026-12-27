@@ -12,7 +12,7 @@ from backend.api.service import Service
 from backend.build_data import ARTIFACTS
 from backend.data.build_table import LIMITS
 from backend.ml.clusters import closest_players
-from backend.ml.explain import PARTS, describe_style
+from backend.ml.explain import PARTS, describe_style, rank_stats
 from backend.ml.features import INPUTS, LEAGUES, POSITIONS, STATS
 
 SECRET, SECRET_DATE = 98_765_432, "2026-06-17"
@@ -97,7 +97,7 @@ def test_answer_has_exactly_the_agreed_parts(files, possible_player):
         "warnings"}
     assert set(answer["group"]) == {"size", "description", "near_edge"}
     assert set(answer["similar_players"][0]) == {
-        "id", "name", "clubs", "age", "league", "distance", "recorded_value"}
+        "id", "name", "clubs", "age", "league", "distance", "recorded_value", "stats"}
 
 
 def test_same_inputs_give_the_same_prediction_in_every_case(files, possible_player):
@@ -250,7 +250,8 @@ def test_similar_players_are_the_closest_ones_in_the_group(files):
             real = players[row["id"]]
             assert row == {
                 "id": real["id"], "name": real["name"], "clubs": real["clubs"], "age": real["inputs"]["age"],
-                "league": real["inputs"]["league"], "distance": row["distance"], "recorded_value": real["recorded_value"]}
+                "league": real["inputs"]["league"], "distance": row["distance"],
+                "recorded_value": real["recorded_value"], "stats": row["stats"]}
         lengths.add(len(similar))
     assert max(lengths) == 5
 
@@ -305,9 +306,35 @@ def test_style_profile_compares_with_the_known_players_of_the_position(files):
     everyone = pd.DataFrame([player["inputs"] for player in players.values()])
     for number, player in list(players.items())[::7]:
         answer = service.predict(number, None, player["inputs"])
-        similar = [players[row["id"]]["inputs"] for row in answer["similar_players"]]
+        similar = [rank_stats(players[row["id"]]["inputs"], everyone) for row in answer["similar_players"]]
         assert answer["style_profile"] == describe_style(player["inputs"], similar, everyone)
         assert answer["style_profile"]["pool_size"] == (everyone["position"] == player["inputs"]["position"]).sum()
+
+
+def test_similar_players_have_the_same_ranks_as_when_they_are_chosen(files):
+    service = Service(files)
+    players = {player["id"]: player for player in read(files)}
+    for number, player in list(players.items())[::7]:
+        answer = service.predict(number, None, player["inputs"])
+        for row in answer["similar_players"]:
+            own = service.predict(row["id"], None, players[row["id"]]["inputs"])
+            assert [(stat["key"], stat["value"], stat["percentile"]) for stat in row["stats"]] == own_numbers(own)
+            assert all(set(stat) == {"key", "value", "percentile"} for stat in row["stats"])
+        for place, stat in enumerate(answer["style_profile"]["stats"]):
+            ranks = [row["stats"][place]["percentile"] for row in answer["similar_players"]]
+            assert (stat["similar_low"], stat["similar_high"]) == (min(ranks, default=None), max(ranks, default=None))
+
+
+def test_changed_stats_do_not_change_what_similar_players_show(files, possible_player):
+    """Their numbers are their own: neither the visitor's stats nor the chosen player's real ones."""
+    service, inputs, number = Service(files), possible_player["inputs"], possible_player["id"]
+    for name in STATS:
+        answer = service.predict(number, "x", {**inputs, name: another(name, inputs[name])})
+        assert answer["comparison"] == {"status": "hypothetical"}
+        assert number not in [row["id"] for row in answer["similar_players"]]
+        for row in answer["similar_players"]:
+            real = service.players[row["id"]]["inputs"]
+            assert [(stat["key"], stat["value"]) for stat in row["stats"]] == [(key, real[key]) for key in STATS]
 
 
 @pytest.mark.parametrize("position", POSITIONS)
@@ -333,7 +360,7 @@ def test_hypothetical_style_profile_shows_nothing_of_the_real_stats(files, possi
     for name in STATS:
         changed = {**inputs, name: another(name, inputs[name])}
         answer = service.predict(number, "x", changed)
-        similar = [service.players[row["id"]]["inputs"] for row in answer["similar_players"]]
+        similar = [rank_stats(service.players[row["id"]]["inputs"], everyone) for row in answer["similar_players"]]
         # The whole block, so an extra key or the real stats inside the similar range would show.
         assert answer["style_profile"] == describe_style(changed, similar, everyone)
 

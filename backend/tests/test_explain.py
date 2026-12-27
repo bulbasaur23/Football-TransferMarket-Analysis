@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from backend.ml.explain import PARTS, describe_style, find_drivers, share_below, typical_inputs
+from backend.ml.explain import PARTS, describe_style, find_drivers, rank_stats, share_below, typical_inputs
 from backend.ml.features import INPUTS, LEAGUES, STATS
 
 # One player and one typical player, with numbers that are easy to add up.
@@ -127,9 +127,18 @@ def make_players(position, goals):
     return [{**PLAYER, "position": position, "goals_per_90": value} for value in goals]
 
 
+def test_ranks_by_hand():
+    everyone = pd.DataFrame(make_players("winger", [0, 0, 0.2, 0.5]) + make_players("striker", [0.9] * 6))
+    ranks = rank_stats({**PLAYER, "goals_per_90": 0.2}, everyone)
+    assert [stat["key"] for stat in ranks] == STATS
+    assert ranks[0] == {"key": "goals_per_90", "value": 0.2, "percentile": 62}    # (2 + 1/2) of 4 wingers
+    assert ranks[1] == {"key": "assists_per_90", "value": 0.2, "percentile": 50}
+    assert all(type(stat["percentile"]) is int for stat in ranks)
+
+
 def test_style_profile_by_hand():
     everyone = pd.DataFrame(make_players("winger", [0, 0, 0.2, 0.5]) + make_players("striker", [0.9] * 6))
-    similar = make_players("winger", [0.2, 0, 0.5])
+    similar = [rank_stats(player, everyone) for player in make_players("winger", [0.2, 0, 0.5])]
     profile = describe_style({**PLAYER, "goals_per_90": 0.3}, similar, everyone)
     assert profile["pool_size"] == 4    # only the same position counts
     assert [stat["key"] for stat in profile["stats"]] == STATS

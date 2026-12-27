@@ -73,6 +73,8 @@ Saka scores 0.28 goals per 90 minutes. There are 417 wingers in the 2025/26 list
 
 A high rank means "more", not "better".
 
+The answer also has the eight stats and ranks of each similar player, worked out in the same way, so the page can show two players side by side.
+
 ### What shaped this prediction: how much does his age matter?
 
 We change one thing, predict again, and look at the difference.
@@ -103,7 +105,7 @@ Then open http://127.0.0.1:8000/docs, choose an address and click **Try it out**
 
 ## How it was checked
 
-- 508 automatic tests pass for the whole project so far.
+- 511 automatic tests pass for the whole project so far.
 - We broke the backend code on purpose in more than 100 ways. The tests, some of them added along the way, now catch every one.
 - All 1,483 real players went through the backend. Their labels are the same as in the final test of stage 2.
 - Separate reviewers tried more than 1,300 times to get a recorded value or real stats out of an answer that should not contain them. No attempt worked.
@@ -111,7 +113,7 @@ Then open http://127.0.0.1:8000/docs, choose an address and click **Try it out**
 ## Limits to be honest about
 
 - **Very low values are a weak spot.** Below about €300,000, a lower mid-season value can give a higher prediction. The backend shows a warning but does not correct it.
-- **Without a chosen player, a real player can appear.** If you enter Saka's exact stats without choosing him, he is listed as the most similar player, together with his recorded value. That is correct, because he is a real player with the same stats.
+- **Without a chosen player, a real player can appear.** If you enter Saka's exact stats, or stats very close to them, without choosing him, he is usually listed as a similar player, together with his recorded value. That is correct, because he is a real player with such stats. When he **is** chosen, he is always left out of that list.
 - **The player list is fixed.** It covers 2025/26 only. Newer data means running the stage 1 and stage 2 commands again.
 
 ## Questions you may be asked
