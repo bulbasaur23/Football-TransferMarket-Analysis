@@ -13,6 +13,7 @@ from backend.build_data import ARTIFACTS
 from backend.data.match_players import clean_name
 from backend.ml.clusters import SEEDS, assign_groups, fit_groups, scale_style
 from backend.ml.compare_models import BASELINES, TUNING_YEARS, predict_tuning_years
+from backend.ml.explain import typical_inputs
 from backend.ml.features import INPUTS
 from backend.ml.labels import LABELS, fair_ranges, give_label
 from backend.ml.value_model import VALUE_BANDS, ValueModel, errors_by_band, measure_errors, restate_prices
@@ -42,6 +43,7 @@ def train_and_test(table, test_year=TEST_YEAR):
         "trained_on": len(train),
         "fair_ranges": ranges,
         "seen": seen_ranges(train),
+        "typical": typical_inputs(train),
         "test": report_test(train, test, predictions, ranges),
     }
 
@@ -130,6 +132,7 @@ def main(folder=ARTIFACTS):
         "model": {"kind": KIND, "settings": settings, "trained_on": report["trained_on"]},
         "fair_ranges": report["fair_ranges"],
         "seen": report["seen"],
+        "typical": report["typical"],
         "test": {"note": TEST_NOTE, **report["test"]},
         "groups": group_report,
     }

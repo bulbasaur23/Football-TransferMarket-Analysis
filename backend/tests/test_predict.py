@@ -12,6 +12,7 @@ from backend.api.service import Service
 from backend.build_data import ARTIFACTS
 from backend.data.build_table import LIMITS
 from backend.ml.clusters import closest_players
+from backend.ml.explain import PARTS, describe_style
 from backend.ml.features import INPUTS, LEAGUES, POSITIONS, STATS
 
 SECRET, SECRET_DATE = 98_765_432, "2026-06-17"
@@ -92,7 +93,8 @@ def test_prediction_comes_from_the_saved_model(files, possible_player):
 def test_answer_has_exactly_the_agreed_parts(files, possible_player):
     answer = ask(files, possible_player["inputs"])
     assert set(answer) == {
-        "predicted_value_eur", "fair_range_eur", "comparison", "group", "similar_players", "warnings"}
+        "predicted_value_eur", "fair_range_eur", "comparison", "group", "similar_players", "style_profile", "drivers",
+        "warnings"}
     assert set(answer["group"]) == {"size", "description", "near_edge"}
     assert set(answer["similar_players"][0]) == {
         "id", "name", "clubs", "age", "league", "distance", "recorded_value"}
@@ -106,7 +108,7 @@ def test_same_inputs_give_the_same_prediction_in_every_case(files, possible_play
     answers.append(ask(files, inputs, player_id=number))
     assert [answer["comparison"]["status"] for answer in answers] == [
         "no_name", "unknown_name", "unknown_name", "labelled", "no_recorded_value"]
-    for part in ("predicted_value_eur", "fair_range_eur", "group", "warnings"):
+    for part in ("predicted_value_eur", "fair_range_eur", "group", "drivers", "warnings"):
         assert all(answer[part] == answers[0][part] for answer in answers)
 
 
@@ -185,8 +187,9 @@ def test_hypothetical_answers_use_the_changed_stats_and_nothing_about_the_real_p
             answers.append(service.predict(number, "x", changed))
         assert answers[0] == answers[1] == answers[2]
         anonymous = service.predict(None, None, changed)
-        for part in ("predicted_value_eur", "fair_range_eur", "group", "warnings"):
+        for part in ("predicted_value_eur", "fair_range_eur", "group", "drivers", "warnings"):
             assert answers[0][part] == anonymous[part]
+        assert own_numbers(answers[0]) == own_numbers(anonymous)
 
 
 def test_the_smallest_change_counts(files, possible_player):
@@ -269,6 +272,70 @@ def test_group_is_described_from_the_saved_report(files):
         saved = report[player["inputs"]["position"]]["groups"][player["group"]]
         assert group == {
             "size": saved["size"], "description": saved["description"], "near_edge": player["near_edge"]}
+
+
+# Chart numbers
+
+
+def own_numbers(answer):
+    """The style profile without the similar players, who differ when the chosen player is left out."""
+    return [(stat["key"], stat["value"], stat["percentile"]) for stat in answer["style_profile"]["stats"]]
+
+
+def test_both_charts_are_filled_in_every_case(files, possible_player):
+    inputs, number = possible_player["inputs"], possible_player["id"]
+    changed = {**inputs, "goals_per_90": 0.6}
+    cases = {
+        "no_name": ask(files, inputs), "unknown_name": ask(files, inputs, player_name="Nobody"),
+        "labelled": ask(files, inputs, player_id=number), "hypothetical": ask(files, changed, player_id=number)}
+    set_recorded(files, number, None)
+    cases["no_recorded_value"] = ask(files, inputs, player_id=number)
+    for status, answer in cases.items():
+        assert answer["comparison"]["status"] == status
+        sent = changed if status == "hypothetical" else inputs
+        assert [(stat["key"], stat["value"]) for stat in answer["style_profile"]["stats"]] == [
+            (name, sent[name]) for name in STATS]
+        assert len(answer["drivers"]) == 7
+        assert own_numbers(answer) == own_numbers(cases["no_name"]) or status == "hypothetical"
+
+
+def test_style_profile_compares_with_the_known_players_of_the_position(files):
+    service = Service(files)
+    players = {player["id"]: player for player in read(files)}
+    everyone = pd.DataFrame([player["inputs"] for player in players.values()])
+    for number, player in list(players.items())[::7]:
+        answer = service.predict(number, None, player["inputs"])
+        similar = [players[row["id"]]["inputs"] for row in answer["similar_players"]]
+        assert answer["style_profile"] == describe_style(player["inputs"], similar, everyone)
+        assert answer["style_profile"]["pool_size"] == (everyone["position"] == player["inputs"]["position"]).sum()
+
+
+@pytest.mark.parametrize("position", POSITIONS)
+def test_drivers_compare_with_the_saved_typical_player(files, position):
+    """Worked out again here, one part at a time, with the saved model."""
+    inputs = next(player["inputs"] for player in read(files) if player["inputs"]["position"] == position)
+    model = joblib.load(files / "value_model.joblib")
+    typical = read(files, "metadata.json")["typical"][position]
+    answer = Service(files).predict(None, None, inputs)
+    def value(**changes):
+        return model.predict(pd.DataFrame([{**inputs, **changes, "year_ending": 2026}])).iloc[0]
+    found = {driver["key"]: driver for driver in answer["drivers"]}
+    for key, names in PARTS.items():
+        expected = (sorted(value(league=league) for league in LEAGUES)[2] if key == "league"
+                    else value(**{name: typical[name] for name in names}))
+        assert found[key]["typical_prediction_eur"] == round(expected)
+        assert found[key]["effect_eur"] == answer["predicted_value_eur"] - round(expected)
+
+
+def test_hypothetical_style_profile_shows_nothing_of_the_real_stats(files, possible_player):
+    service, inputs, number = Service(files), possible_player["inputs"], possible_player["id"]
+    everyone = pd.DataFrame([player["inputs"] for player in read(files)])
+    for name in STATS:
+        changed = {**inputs, name: another(name, inputs[name])}
+        answer = service.predict(number, "x", changed)
+        similar = [service.players[row["id"]]["inputs"] for row in answer["similar_players"]]
+        # The whole block, so an extra key or the real stats inside the similar range would show.
+        assert answer["style_profile"] == describe_style(changed, similar, everyone)
 
 
 # Warnings

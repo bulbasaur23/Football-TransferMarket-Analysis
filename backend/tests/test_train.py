@@ -14,8 +14,9 @@ from backend.data.match_players import clean_name
 from backend.ml import clusters
 from backend.ml.clusters import assign_groups, scale_style
 from backend.ml.compare_models import SETTINGS as TRIED, predict_tuning_years
+from backend.ml.explain import typical_inputs
 from backend.ml.labels import fair_ranges
-from backend.ml.features import INPUTS, STATS
+from backend.ml.features import INPUTS, LEAGUES, STATS
 from backend.ml.value_model import ValueModel, errors_by_band, measure_errors, restate_prices, typical_value
 from backend.tests.test_value_model import valued_players
 from backend.train import main, train_and_test
@@ -49,6 +50,8 @@ def table():
 def made_up_table():
     players = valued_players()
     players["player_id"] = np.tile(np.arange(60), 8)
+    # All five leagues in every season, as in the real data. The league driver needs each of them.
+    players["league"] = np.tile(np.repeat(LEAGUES, 12), 8)
     players.loc[players["year_ending"] == 2026, "player_id"] += 20    # 40 seen before, 20 new
     first, second = players.index[players["year_ending"] == 2026][:2]
     players.loc[[first, second], "player_id"] = [21, 20]    # the saved list must be put in order
@@ -233,6 +236,12 @@ def test_ranges_the_model_learned_from_are_saved(table, saved):
         rows = learned[learned["position"] == position]
         assert ranges == {
             name: {"low": round(rows[name].min(), 2), "high": round(rows[name].max(), 2)} for name in INPUTS[2:]}
+
+
+def test_typical_players_come_from_the_seasons_the_model_learned_from(table, saved):
+    learned = table[(table["year_ending"] < 2026) & table["value_eur"].notna()]
+    typical = json.loads((saved / "metadata.json").read_text(encoding="utf-8"))["typical"]
+    assert typical == typical_inputs(learned)
 
 
 def test_saved_settings_are_read_from_the_trained_model(table, tmp_path, monkeypatch, capsys):

@@ -1,4 +1,4 @@
-"""Answer one prediction: the value, the comparison with the recorded value, and the similar players."""
+"""Answer one prediction: the value, the comparison, the similar players and the numbers for the charts."""
 
 import json
 
@@ -8,6 +8,7 @@ import sklearn
 
 from backend.api.schemas import EUROS, INPUT_TEXT
 from backend.ml.clusters import assign_groups, closest_players, scale_style
+from backend.ml.explain import describe_style, find_drivers
 from backend.ml.labels import find_range, give_label
 from backend.train import TEST_YEAR
 
@@ -38,6 +39,7 @@ class Service:
         self.groups = joblib.load(folder / "clusters.joblib")
         players = json.loads((folder / "known_players.json").read_text(encoding="utf-8"))
         self.players = {player["id"]: player for player in sorted(players, key=lambda player: player["search_name"])}
+        self.everyone = pd.DataFrame([player["inputs"] for player in players])
         # Similar players are shown with their recorded value, so only players who have one can be recommended.
         self.pool = pd.DataFrame([
             {"player_id": player["id"], "position": player["inputs"]["position"], "group": player["group"],
@@ -56,6 +58,9 @@ class Service:
             "comparison": self.compare(player_id, player_name, inputs, predicted),
             "group": group,
             "similar_players": similar,
+            "style_profile": describe_style(
+                inputs, [self.players[player["id"]]["inputs"] for player in similar], self.everyone),
+            "drivers": find_drivers(self.model, row, predicted, self.metadata["typical"][inputs["position"]]),
             "warnings": warnings,
         }
 
