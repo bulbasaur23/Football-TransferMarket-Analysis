@@ -1,4 +1,4 @@
-"""Tests for turning the 16 inputs into numbers a model can use."""
+"""Tests for turning the 17 inputs into numbers a model can use."""
 
 import numpy as np
 import pandas as pd
@@ -17,14 +17,15 @@ def players(count=60, years=(2024, 2025), seed=0):
     table["league"] = np.resize(["premier_league", "la_liga", "serie_a", "bundesliga"], rows)
     table["age"] = random.integers(17, 36, rows)
     table["previous_value_eur"] = random.integers(1, 400, rows) * 100_000
+    table["mid_season_value_eur"] = (table["previous_value_eur"] * random.uniform(0.6, 1.6, rows)).round(-5) + 100_000
     table["matches"], table["starts"], table["minutes"] = 30, 20, random.integers(900, 3000, rows)
     table["team_points_per_match"] = random.uniform(0, 3, rows).round(2)
     return table
 
 
-def test_there_are_sixteen_inputs():
-    assert len(INPUTS) == 16
-    assert INPUTS[:4] == ["position", "league", "age", "previous_value_eur"]
+def test_there_are_seventeen_inputs():
+    assert len(INPUTS) == 17
+    assert INPUTS[:5] == ["position", "league", "age", "previous_value_eur", "mid_season_value_eur"]
 
 
 def test_a_stat_is_compared_with_the_same_position_and_season():
@@ -76,14 +77,15 @@ def test_league_can_be_yes_no_columns_instead():
     assert "league_ligue_1" in features    # nobody plays there in this example, but the column must exist
 
 
-def test_last_years_value_is_a_logarithm_and_can_be_left_out():
+@pytest.mark.parametrize("column, name", [("previous_value_eur", "last_year"), ("mid_season_value_eur", "mid_season")])
+def test_earlier_values_are_logarithms_and_can_be_left_out(column, name):
     table = players()
     seasons = measure_seasons(table)
     features = make_features(table, seasons)
-    np.testing.assert_allclose(features["last_year"], np.log(table["previous_value_eur"]))
-    np.testing.assert_allclose(features["last_year_x_age"], features["last_year"] * table["age"])
-    without = make_features(table, seasons, use_last_year=False)
-    assert set(features) - set(without) == {"last_year", "last_year_x_age"}
+    np.testing.assert_allclose(features[name], np.log(table[column]))
+    np.testing.assert_allclose(features[f"{name}_x_age"], features[name] * table["age"])
+    without = make_features(table, seasons, **{f"use_{name}": False})
+    assert set(features) - set(without) == {name, f"{name}_x_age"}
 
 
 def test_other_inputs_keep_their_own_scale():
@@ -95,6 +97,14 @@ def test_other_inputs_keep_their_own_scale():
     assert (features.filter(like="position_").sum(axis=1) == 1).all()
 
 
+@pytest.mark.parametrize("column", ["position", "league"])
+def test_a_blank_and_an_unknown_name_together_are_a_clear_error(column):
+    table = players()
+    rows = table.head(2).assign(**{column: [None, "somewhere"]})
+    with pytest.raises(ValueError, match=f"Unknown {column}.*somewhere"):
+        make_features(rows, measure_seasons(table))
+
+
 def test_unknown_season_is_an_error():
     table = players()
     with pytest.raises(ValueError, match="2027"):
@@ -103,6 +113,7 @@ def test_unknown_season_is_an_error():
 
 @pytest.mark.parametrize("column, bad", [
     ("position", "goalkeeper"), ("league", "eredivisie"), ("age", np.nan), ("previous_value_eur", 0),
+    ("mid_season_value_eur", np.nan),
 ])
 @pytest.mark.parametrize("league_as", ["number", "columns"])
 @pytest.mark.filterwarnings("ignore:divide by zero")

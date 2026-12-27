@@ -12,15 +12,17 @@ import sklearn
 from backend.build_data import ARTIFACTS
 from backend.data.match_players import clean_name
 from backend.ml.clusters import SEEDS, assign_groups, fit_groups, scale_style
-from backend.ml.compare_models import TUNING_YEARS, LastYearsValue, TypicalValue, predict_tuning_years
+from backend.ml.compare_models import BASELINES, TUNING_YEARS, predict_tuning_years
 from backend.ml.features import INPUTS
 from backend.ml.labels import LABELS, fair_ranges, give_label
 from backend.ml.value_model import VALUE_BANDS, ValueModel, errors_by_band, measure_errors
 
-# Chosen by backend.ml.compare_models on 2021/22 to 2024/25, before the test season was used.
+# Chosen by backend.ml.compare_models on 2021/22 to 2024/25. The test season plays no part in it.
 KIND = "boosting"
 SETTINGS = {"max_iter": 400, "max_leaf_nodes": 15}
 TEST_YEAR = 2026    # season 2025/26
+TEST_NOTE = ("2025/26 is scored for the second time. The first time was before the mid-season value "
+             "became an input, so this is not a completely fresh test.")
 
 
 def train_and_test(table, test_year=TEST_YEAR):
@@ -34,11 +36,8 @@ def train_and_test(table, test_year=TEST_YEAR):
     ranges = fair_ranges(train.loc[past.index, "value_eur"], past)
 
     model = ValueModel(KIND, SETTINGS).fit(train, table)
-    predictions = {
-        "typical value for position and age": TypicalValue().fit(train, table).predict(test),
-        "repeat last year's value": LastYearsValue().fit(train, table).predict(test),
-        "model": model.predict(test),
-    }
+    predictions = {name: baseline().fit(train, table).predict(test) for name, baseline in BASELINES.items()}
+    predictions["model"] = model.predict(test)
     return model, {
         "trained_on": len(train),
         "fair_ranges": ranges,
@@ -55,7 +54,7 @@ def report_test(train, test, predictions, ranges):
         "season": f"{year - 1}/{year % 100}",
         "players": len(test),
         "errors": errors,
-        "beats_both_baselines": beats_baselines(errors),
+        "beats_every_baseline": beats_baselines(errors),
         "errors_by_recorded_value": {
             name: errors_by_band(recorded, values).to_dict("index") for name, values in predictions.items()},
         "seen_before": {"players": int(seen.sum()), **measure_errors(recorded[seen], predicted[seen])},
@@ -118,7 +117,7 @@ def main(folder=ARTIFACTS):
         "versions": {"scikit-learn": sklearn.__version__, "pandas": pd.__version__},
         "model": {"kind": KIND, "settings": settings, "trained_on": report["trained_on"]},
         "fair_ranges": report["fair_ranges"],
-        "test": report["test"],
+        "test": {"note": TEST_NOTE, **report["test"]},
         "groups": group_report,
     }
     # A blank result is an error here, before anything is saved.
@@ -128,6 +127,7 @@ def main(folder=ARTIFACTS):
         (folder / name).write_text(text, encoding="utf-8", newline="\n")
     joblib.dump(model, folder / "value_model.joblib")
     joblib.dump(groups, folder / "clusters.joblib")
+    print(TEST_NOTE)
     print_report(report)
     print_groups(group_report)
     print(f"\nSaved {', '.join(texts)}, value_model.joblib and clusters.joblib in {folder}")
@@ -147,7 +147,7 @@ def print_report(report):
     test = report["test"]
     print(f"Trained on {report['trained_on']} rows, tested on {test['players']} players of {test['season']}")
     print("\nErrors\n" + pd.DataFrame(test["errors"]).T.round(3).to_string())
-    print(f"Beats both baselines: {test['beats_both_baselines']}")
+    print(f"Beats every baseline: {test['beats_every_baseline']}")
     for name, bands in test["errors_by_recorded_value"].items():
         print(f"\nErrors by recorded value, {name}\n" + pd.DataFrame(bands).T.round(3).to_string())
     print("\nPlayers seen in earlier seasons, and new ones\n"

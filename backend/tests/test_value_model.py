@@ -17,10 +17,10 @@ KINDS = [("ridge", {"alpha": 1}), ("boosting", {"max_iter": 100, "max_leaf_nodes
 
 
 def valued_players(years=(2018, 2019, 2021, 2022, 2023, 2024, 2025, 2026), count=60):
-    """Made-up players whose value depends on last year's value and goals."""
+    """Made-up players whose value depends on the mid-season value and goals."""
     table = players(count=count, years=years)
     noise = np.random.default_rng(1).normal(0, 0.1, len(table))
-    table["value_eur"] = np.exp(np.log(table["previous_value_eur"]) + 0.3 * table["goals_per_90"] - 0.3 + noise)
+    table["value_eur"] = np.exp(np.log(table["mid_season_value_eur"]) + 0.3 * table["goals_per_90"] - 0.3 + noise)
     return table
 
 
@@ -52,10 +52,11 @@ def test_age_groups_start_and_end_at_the_planned_ages():
 
 def test_older_values_are_restated_at_the_latest_price_level():
     rows = pd.DataFrame({"year_ending": [2024, 2024, 2024, 2025, 2025, 2025], "value_eur": [1, 2, 4, 3, 6, 9],
-                         "previous_value_eur": [2, 2, 2, 5, 5, 5]})
+                         "previous_value_eur": [2, 2, 2, 5, 5, 5], "mid_season_value_eur": [1, 1, 1, 7, 7, 7]})
     restated = restate_prices(rows)
     np.testing.assert_allclose(restated["value_eur"], [3, 6, 12, 3, 6, 9])
     np.testing.assert_allclose(restated["previous_value_eur"], [6, 6, 6, 5, 5, 5])
+    np.testing.assert_allclose(restated["mid_season_value_eur"], [3, 3, 3, 7, 7, 7])
     assert rows["value_eur"].tolist() == [1, 2, 4, 3, 6, 9]
 
 
@@ -69,7 +70,7 @@ def test_model_learns_and_predicts_euros(kind, settings):
     predicted = ValueModel(kind, settings).fit(train, table).predict(new)
     assert predicted.index.equals(new.index)
     assert measure_errors(new["value_eur"], predicted)["log_error"] < measure_errors(
-        new["value_eur"], new["previous_value_eur"])["log_error"]
+        new["value_eur"], new["mid_season_value_eur"])["log_error"]
 
 
 @pytest.mark.parametrize("kind, settings", KINDS)
@@ -86,6 +87,7 @@ def test_older_answers_are_learned_at_the_latest_price_level():
     # Every value doubles from 2024 to 2025, so a new player should get the 2025 level.
     table = players(years=(2024, 2025, 2026))
     table["previous_value_eur"] = np.where(table["year_ending"] == 2024, 1e6, 2e6)
+    table["mid_season_value_eur"] = table["previous_value_eur"]
     table["value_eur"] = np.where(table["year_ending"] == 2024, 2e6, 4e6)
     train, new = table[table["year_ending"] < 2026], table[table["year_ending"] == 2026]
     np.testing.assert_allclose(ValueModel(*KINDS[0]).fit(train, table).predict(new), 4e6)
@@ -117,7 +119,7 @@ def test_each_compared_version_really_changes_the_model(changes):
 
 def test_the_compared_versions_are_the_planned_ones():
     assert list(VERSIONS.values()) == [
-        {}, {"use_last_year": False}, {"league_as": "columns"}, {"adjust_prices": False}]
+        {}, {"use_last_year": False}, {"use_mid_season": False}, {"league_as": "columns"}, {"adjust_prices": False}]
 
 
 def test_boosting_never_stops_early():
@@ -225,16 +227,29 @@ def test_compare_measures_the_baselines_and_keeps_the_best_setting(monkeypatch):
     tuning = table[table["year_ending"].isin(TUNING_YEARS)]
     repeated = predictions["repeat last year's value"]
     assert repeated.tolist() == tuning["previous_value_eur"].tolist()
+    assert predictions["repeat mid-season value"].tolist() == tuning["mid_season_value_eur"].tolist()
     first_year = tuning[tuning["year_ending"] == 2022]
     expected = typical_value(table[table["year_ending"] < 2022], first_year)
     pd.testing.assert_series_equal(
         predictions["typical value for position and age"][first_year.index], expected)
-    for name, version in [("repeat last year's value", ""), ("ridge", "main version")]:
+    for name, version in [("repeat last year's value", ""), ("repeat mid-season value", ""), ("ridge", "main version")]:
         assert results.loc[(name, version), "log_error"] == pytest.approx(
             average_errors(table, predictions[name])["log_error"])
     of_2022 = measure_errors(first_year["value_eur"], repeated[first_year.index])
     assert yearly.loc[("repeat last year's value", "", 2022), "log_error"] == pytest.approx(of_2022["log_error"])
     assert len(yearly) == len(results) * len(TUNING_YEARS)
+
+
+def test_the_command_saves_the_errors_of_every_year(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(compare_models, "SETTINGS", {
+        "ridge": [{"alpha": 1}], "boosting": [{"max_iter": 20, "max_leaf_nodes": 7}]})
+    monkeypatch.setattr(compare_models, "ARTIFACTS", tmp_path)
+    valued_players().to_csv(tmp_path / "players_table.csv", index=False)
+    compare_models.main()
+    assert "Chosen by the 5% rule" in capsys.readouterr().out
+    saved = pd.read_csv(tmp_path / "model_comparison.csv")
+    assert sorted(saved["year_ending"].unique()) == list(TUNING_YEARS)
+    assert len(saved) == (3 + 2 * len(VERSIONS)) * len(TUNING_YEARS)
 
 
 def test_the_best_setting_has_the_lowest_log_error(monkeypatch):

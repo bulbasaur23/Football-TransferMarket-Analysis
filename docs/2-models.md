@@ -12,12 +12,12 @@ This stage uses the clean table from stage 1 to do three things:
 
 ### Preparing the inputs
 
-The 16 inputs cannot go into a model as they are. `features.py` changes them first.
+The 17 inputs cannot go into a model as they are. `features.py` changes them first.
 
 - **Playing stats** become "how unusual is this for the position and season?". 0 is average and 1 is clearly above. This matters because 0.2 goals per 90 minutes is a lot for a centre-back but little for a striker.
 - **Values** become logarithms, so being wrong by half counts the same for a €2m player and a €60m player.
 - **The league** becomes one number: how far last year's values in that league are above or below the average player. In 2025/26 the Premier League has 0.96 and Ligue 1 has -0.50.
-- **Two helpers** are added: age squared, and age combined with last year's value. A young player's value usually grows faster.
+- **Three helpers** are added: age squared, and age combined with each of the two earlier values (last year's and mid-season). A young player's value usually grows faster.
 - **Older prices** are lifted to the level of the latest training season, because values rise over the years.
 
 ### The two models we compared
@@ -25,7 +25,7 @@ The 16 inputs cannot go into a model as they are. `features.py` changes them fir
 - **Ridge regression** gives each input a weight and adds everything up. It is simple and easy to explain.
 - **Gradient boosting** builds 400 small decision trees, one after another. Each new tree corrects part of the mistakes that are left. It can find patterns such as "this matters only for young players".
 
-We fixed a rule before looking at any results: **use ridge unless boosting cuts the error by at least 5%.** Boosting cut it by 11.6%, so boosting was chosen.
+We fixed a rule before looking at any results: **use ridge unless boosting cuts the error by at least 5%.** Boosting cut it by 5.7%, so boosting was chosen. That is close to the limit, so it is not a clear win.
 
 Each season was predicted by a model that had seen only earlier seasons. These are the averages for 2021/22 to 2024/25:
 
@@ -33,22 +33,27 @@ Each season was predicted by a model that had seen only earlier seasons. These a
 |---|---|---|
 | Typical value for position and age | 0.873 | €11.1m |
 | Repeat last year's value | 0.467 | €5.2m |
-| Ridge regression | 0.274 | €3.8m |
-| **Gradient boosting** | **0.242** | **€3.2m** |
+| Repeat the mid-season value | 0.240 | €2.9m |
+| Ridge regression | 0.189 | €2.5m |
+| **Gradient boosting** | **0.178** | **€2.3m** |
 
-The first two rows are **baselines**: simple rules that a useful model must beat.
+The first three rows are **baselines**: simple rules that a useful model must beat.
 
 ### The final test
 
-The final model learned from 10,361 rows, from 2017/18 to 2024/25 without the Covid season. We then tested it **once** on 2025/26, and changed nothing in the model afterwards.
+The final model learned from 10,354 rows, from 2017/18 to 2024/25 without the Covid season. It was then tested on 2025/26, and nothing in the model was changed afterwards.
 
 | Method | Average error | Typical error |
 |---|---|---|
 | Typical value for position and age | €12.5m | 63% |
 | Repeat last year's value | €6.5m | 33% |
-| **Our model** | **€4.1m** | **19%** |
+| Repeat the mid-season value | €3.7m | 18% |
+| Our first model, without the mid-season value | €4.1m | 19% |
+| **Our model** | **€2.9m** | **13%** |
 
-"Typical error" is the middle one: half of the players have a smaller error and half a larger one. 61% of the predictions were within 25% of the recorded value.
+"Typical error" is the middle one: half of the players have a smaller error and half a larger one. 78% of the predictions were within 25% of the recorded value.
+
+**This was the second time we used 2025/26.** The first model was tested on it before the mid-season value became an input. We chose that input using only the four past seasons, but 2025/26 is no longer a completely fresh test, and we say so.
 
 ## Part 2: undervalued, fair or overvalued
 
@@ -58,10 +63,10 @@ We looked at the predictions for the four past seasons and divided each recorded
 
 | Predicted value | Fair range |
 |---|---|
-| Under €3m | 0.75 to 1.37 times the prediction |
-| €3m to €8m | 0.69 to 1.35 |
-| €8m to €20m | 0.74 to 1.36 |
-| €20m and over | 0.77 to 1.21 |
+| Under €3m | 0.82 to 1.28 times the prediction |
+| €3m to €8m | 0.80 to 1.25 |
+| €8m to €20m | 0.80 to 1.23 |
+| €20m and over | 0.84 to 1.14 |
 
 Below the range is **undervalued**, inside is **fairly valued**, and above is **overvalued**.
 
@@ -70,16 +75,17 @@ Below the range is **undervalued**, inside is **fairly valued**, and above is **
 | Step | Value |
 |---|---|
 | Last year's value (an input) | €140m |
-| The model's prediction | €91.1m |
-| Fair range | €69.9m to €109.9m |
+| Mid-season value on 9 December 2025 (an input) | €110m |
+| The model's prediction | €88.2m |
+| Fair range | €74.5m to €100.8m |
 | Recorded value on 3 June 2026 | €100m |
 | Label | **Fairly valued** |
 
-His value fell by €40m, but after this season's stats the model expected a fall too.
+His value fell by €40m in a year, but the model expected a fall too. He is only just inside the range, so a label near an edge should not be taken too seriously.
 
 ### What the label does not mean
 
-"Undervalued" is not a buying tip. It means the recorded value is lower than last year's value and this season's stats suggest. The model cannot see injuries, contract length, reputation or potential.
+"Undervalued" is not a buying tip. It means the recorded value is lower than his earlier values and this season's stats suggest. Mostly it shows whose value fell, or rose less than expected, between winter and summer. The model cannot see injuries, contract length, reputation or potential.
 
 ## Part 3: similar players
 
@@ -118,17 +124,18 @@ This repeats the comparison between ridge and boosting:
 
 ## How it was checked
 
-- 283 automatic tests pass for stages 1 and 2 together.
+- 300 automatic tests pass for stages 1 and 2 together.
 - We changed the answers of the tested season on purpose. The predictions did not change, so the model does not use them.
-- We rehearsed the final test on 2024/25 first. This caught a small mistake in the fair ranges before the real test.
+- We rehearsed each final test on 2024/25 first. The first rehearsal caught a small mistake in the fair ranges before the real test.
 - Separate code gave the same test errors and labels. For the groups, it also chose two everywhere and put at least 98.5% of players in the same one.
 
 ## Limits to be honest about
 
-- **Expensive players are harder.** For players worth €50m or more, the average error in the final test was €16.5m.
-- **Labels lean by price.** Under €3m, 60 players were undervalued and 5 overvalued. From €50m up, 9 were undervalued and 49 overvalued.
-- **Sudden rises are missed.** Jérémy Jacquet went from €10m to €55m. The model said €16m.
-- **Extreme players can get odd results.** Lamine Yamal was recorded at €200m, the joint highest value in the table. The model said €277m, so he is labelled undervalued.
+- **Expensive players are harder.** For players worth €50m or more, the average error in the final test was €11.1m.
+- **Labels lean by price.** Under €3m, 42 players were undervalued and 5 overvalued. From €50m up, 13 were undervalued and 36 overvalued.
+- **Sudden rises are missed.** Jérémy Jacquet went from €20m in December to €55m in June. The model said €19m.
+- **The model leans on the mid-season value.** It mainly predicts how a value changes from winter to summer, not over a whole year.
+- **Last year's value now adds almost nothing.** Without it, the log error over the four past seasons is 0.179 instead of 0.178.
 - **Very young players are rare.** Only 33 training rows are for players under 19, so those predictions are less certain.
 - **Players new to the data are harder** than players the model saw in earlier seasons.
 
@@ -137,23 +144,23 @@ This repeats the comparison between ridge and boosting:
 **Why is this supervised learning?**
 Each training row has the right answer, the recorded market value. The model learns to get close to it.
 
-**Why not just use last year's value?**
-We tested that. It had an average error of €6.5m on 2025/26, against €4.1m for the model.
+**Why not just repeat the mid-season value?**
+We tested that. It had an average error of €3.7m on 2025/26, against €2.9m for the model.
 
-**How important is last year's value?**
-It is by far the strongest input. Without it, the average error over the four past seasons rises from €3.2m to €5.8m.
+**How important is the mid-season value?**
+It is by far the strongest input. Without it, the average error over the four past seasons rises from €2.3m to €3.2m.
 
 **Why did you choose boosting if ridge is easier to explain?**
-We decided in advance that boosting had to be at least 5% better. It was 11.6% better, and ahead in all four seasons.
+We decided in advance that boosting had to be at least 5% better. It was 5.7% better, and ahead in all four seasons. This is a narrow pass: tiny rounding changes in the inputs could tip it to ridge. So ridge would also have been a fair choice.
 
 **Is the model overfitted?**
-Overfitting means doing well on known data but badly on new data. On the unseen season 2025/26 the typical error was 19%, the same as in the comparison.
+Overfitting means doing well on known data but badly on new data. On 2025/26, which the model never learned from, the typical error was 13%, the same as in the comparison.
 
-**Then why did the average error rise from €3.2m to €4.1m?**
-We chose the settings on those four past seasons, so €3.2m was slightly optimistic. The model also did worse on the most expensive players in 2025/26, and a few big misses raise an average.
+**Then why did the average error rise from €2.3m to €2.9m?**
+We chose the settings on those four past seasons, so €2.3m was slightly optimistic. The model also did worse on the most expensive players in 2025/26, and a few big misses raise an average.
 
-**Why does the test count only once?**
-If we changed the model after seeing the result and tested again, we would be fitting the model to the test. It would no longer be a fair test.
+**You used the test season twice. Is that a problem?**
+It makes the test less clean, so we say it openly. If you keep changing a model until the test looks good, you are fitting it to the test. We did not do that: the new input and all settings were chosen on four earlier seasons, and nothing was changed after the second test.
 
 **Why does the fair range use 68%?**
 It is a common choice for "normal": about two thirds of players. A wider range would give fewer labels, and a narrower one would give more. The choice was made before the test.

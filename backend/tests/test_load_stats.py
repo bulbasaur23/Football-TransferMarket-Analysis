@@ -185,9 +185,10 @@ def test_unknown_league_is_an_error(load):
         load(new=[{"Comp": "pt Primeira Liga"}])
 
 
-def test_unexpected_nation_format_is_an_error(load):
-    with pytest.raises(ValueError, match="new.csv.*Spain"):
-        load(new=[{}, {"Nation": "Spain"}])
+@pytest.mark.parametrize("nation", ["Spain", "ESP, FRA", "es ESP fr FRA", "DR CON"])
+def test_unexpected_nation_format_is_an_error(load, nation):
+    with pytest.raises(ValueError, match=f"new.csv.*{nation}"):
+        load(new=[{}, {"Nation": nation}])
 
 
 def test_missing_column_is_an_error(load, tmp_path):

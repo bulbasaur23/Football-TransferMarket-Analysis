@@ -88,13 +88,14 @@ def test_answers_of_the_test_season_change_neither_model_nor_ranges(table, train
     assert report["test"]["errors"] != other_report["test"]["errors"]
 
 
-def test_errors_are_reported_for_the_model_and_both_baselines(table, trained):
+def test_errors_are_reported_for_the_model_and_every_baseline(table, trained):
     model, report = trained
     new = table[(table["year_ending"] == 2026) & table["value_eur"].notna()]
     earlier = table[table["year_ending"] < 2026]
     expected = {
         "typical value for position and age": typical_value(earlier, new),
         "repeat last year's value": new["previous_value_eur"].astype(float),
+        "repeat mid-season value": new["mid_season_value_eur"].astype(float),
         "model": model.predict(new),
     }
     errors = report["test"]["errors"]
@@ -105,14 +106,15 @@ def test_errors_are_reported_for_the_model_and_both_baselines(table, trained):
         expected_bands = errors_by_band(new["value_eur"], predicted).to_dict("index")
         assert bands == {band: pytest.approx(values) for band, values in expected_bands.items()}
     assert report["test"]["players"] == 59
-    assert report["test"]["beats_both_baselines"] is train.beats_baselines(errors)
+    assert report["test"]["beats_every_baseline"] is train.beats_baselines(errors)
 
 
-def test_a_model_that_loses_is_reported_as_losing(table):
-    # Last year's value is made perfect in the test season, so the model cannot beat repeating it.
-    perfect = table["previous_value_eur"].where(table["year_ending"] < 2026, table["value_eur"].fillna(1e6))
-    _, report = train_and_test(table.assign(previous_value_eur=perfect))
-    assert report["test"]["beats_both_baselines"] is False
+@pytest.mark.parametrize("column", ["previous_value_eur", "mid_season_value_eur"])
+def test_a_model_that_loses_is_reported_as_losing(table, column):
+    # The earlier value is made perfect in the test season, so the model cannot beat repeating it.
+    perfect = table[column].where(table["year_ending"] < 2026, table["value_eur"].fillna(1e6))
+    _, report = train_and_test(table.assign(**{column: perfect}))
+    assert report["test"]["beats_every_baseline"] is False
 
 
 def test_a_player_seen_only_years_ago_was_still_seen_before(table):
@@ -169,7 +171,7 @@ def test_players_seen_before_and_new_ones_are_reported_apart(trained):
     ((0.2, 3), (0.4, 5), (0.8, 9), True), ((0.2, 6), (0.4, 5), (0.8, 9), False),
     ((0.5, 3), (0.4, 5), (0.8, 9), False), ((0.2, 3), (0.4, 5), (0.1, 9), False),
 ])
-def test_passing_means_beating_both_baselines_on_both_errors(model, repeat, typical, passed):
+def test_passing_means_beating_every_baseline_on_both_errors(model, repeat, typical, passed):
     errors = {name: dict(zip(["log_error", "average_error_eur"], pair))
               for name, pair in {"typical": typical, "repeat": repeat, "model": model}.items()}
     assert train.beats_baselines(errors) is passed
@@ -205,9 +207,23 @@ def test_command_saves_a_model_that_predicts_the_same(table, trained, saved):
         "settings": {**train.SETTINGS, "learning_rate": 0.05, "random_state": 0},
     }
     assert metadata["test"]["labels"] == report["test"]["labels"]
+    assert "second time" in metadata["test"]["note"]
     assert metadata["test"]["errors"]["model"] == pytest.approx(report["test"]["errors"]["model"])
     for band, expected in zip(metadata["fair_ranges"], report["fair_ranges"], strict=True):
         assert band == pytest.approx(expected)
+
+
+def test_saved_settings_are_read_from_the_trained_model(table, tmp_path, monkeypatch, capsys):
+    def with_other_rate(*args, **choices):
+        model = ValueModel(*args, **choices)
+        model.model.set_params(learning_rate=0.2)
+        return model
+    monkeypatch.setattr(train, "ValueModel", with_other_rate)
+    table.to_csv(tmp_path / "players_table.csv", index=False)
+    main(tmp_path)
+    metadata = json.loads((tmp_path / "metadata.json").read_text(encoding="utf-8"))
+    assert metadata["model"]["settings"]["learning_rate"] == 0.2
+    assert "of 10 seeds" in capsys.readouterr().out
 
 
 def test_running_the_command_again_gives_identical_files(saved):

@@ -122,11 +122,10 @@ def read_file(path, text_names, number_names, separator, decimal):
     table["league"] = table["league"].map(LEAGUES)
 
     # One file writes "ESP" and the other "es ESP". Keep the code in capitals.
-    codes = table["nation"].str.split().str[-1]
-    odd = table["nation"][codes.notna() & ~codes.str.fullmatch("[A-Z]{3}", na=False)]
+    odd = table["nation"][~table["nation"].str.fullmatch("([a-z]{2,3} )?[A-Z]{3}", na=True)]
     if len(odd) > 0:
         raise ValueError(f"{path.name}: unexpected nations {odd.unique()[:5].tolist()}")
-    table["nation"] = codes
+    table["nation"] = table["nation"].str[-3:]
     return table
 
 

@@ -22,7 +22,7 @@ SEASON_ENDS = pd.DataFrame({
     "year_ending": [2024, 2024, 2020], "league": ["la_liga", "serie_a", "la_liga"],
     "season_end": pd.to_datetime(["2024-05-26", "2024-06-02", "2020-03-08"]),
 })
-VALUES = [("2023-06-20", 8_000_000), ("2024-06-10", 12_000_000)]
+VALUES = [("2023-06-20", 8_000_000), ("2023-12-15", 9_000_000), ("2024-06-10", 12_000_000)]
 DETAILS = {"player_id": 1, "name": "Ann", "birth_date": "1995-06-10", "foot": "left", "height_in_cm": 170}
 
 
@@ -59,10 +59,11 @@ def test_ordinary_player():
         "year_ending": 2024, "player_id": 1, "name": "Ann", "birth_date": pd.Timestamp("1995-06-10"),
         "nation": "ESP", "clubs": "Reds", "foot": "left", "height_in_cm": 170, "yellow_cards": 3, "red_cards": 1,
         "position": "striker", "league": "la_liga", "age": 29, "previous_value_eur": 8_000_000,
+        "mid_season_value_eur": 9_000_000,
         "matches": 30, "starts": 25, "minutes": 1800, "team_points_per_match": 1.5,
         "goals_per_90": 0.5, "assists_per_90": 0.2, "shots_per_90": 2.0, "shots_on_target_per_90": 1.0,
         "crosses_per_90": 0.4, "fouls_won_per_90": 0.8, "interceptions_per_90": 0.3, "tackles_won_per_90": 0.6,
-        "previous_value_date": pd.Timestamp("2023-06-20"),
+        "previous_value_date": pd.Timestamp("2023-06-20"), "mid_season_value_date": pd.Timestamp("2023-12-15"),
         "value_eur": 12_000_000, "value_date": pd.Timestamp("2024-06-10"),
     }
 
@@ -121,7 +122,7 @@ def test_player_under_900_minutes_is_not_in_the_table():
 
 
 def test_covid_year_is_not_in_the_table():
-    table, left_out = build(rows=[{"year_ending": 2020}], values=[("2019-06-20", 1), ("2020-08-01", 1)])
+    table, left_out = build(rows=[{"year_ending": 2020}], values=[(day, 1) for day in ("2019-06-20", "2019-12-15", "2020-08-01")])
     assert len(table) == 0 and len(left_out) == 0
 
 
@@ -219,7 +220,7 @@ def test_new_position_name_is_an_error():
     (["2024-05-01"], None),
 ])
 def test_value_is_the_first_one_after_the_season(dates, expected):
-    row = only_row(values=[VALUES[0], *[(date, 5_000_000) for date in dates]])
+    row = only_row(values=[*VALUES[:2], *[(date, 5_000_000) for date in dates]])
     assert (None if pd.isna(row["value_date"]) else str(row["value_date"].date())) == expected
     assert pd.isna(row["value_eur"]) == (expected is None)
 
@@ -236,8 +237,13 @@ def test_league_without_any_matches_is_an_error():
         build(season_ends=SEASON_ENDS[SEASON_ENDS["league"] == "serie_a"])
 
 
+def test_two_ends_for_one_season_are_an_error():
+    with pytest.raises(pd.errors.MergeError):
+        build(season_ends=pd.concat([SEASON_ENDS, SEASON_ENDS]))
+
+
 def test_value_waits_for_the_later_of_two_league_ends():
-    values = [VALUES[0], ("2024-05-30", 1_000_000), ("2024-06-05", 2_000_000)]
+    values = [*VALUES[:2], ("2024-05-30", 1_000_000), ("2024-06-05", 2_000_000)]
     assert only_row(rows=[{}, BLUES], values=values)["value_eur"] == 2_000_000
 
 
@@ -248,11 +254,25 @@ def test_value_waits_for_the_later_of_two_league_ends():
     (["2023-09-01"], None),
 ])
 def test_previous_value_is_the_last_one_before_the_year(dates, expected):
-    values = [*[(date, 5_000_000) for date in dates], VALUES[1]]
+    values = [*[(date, 5_000_000) for date in dates], *VALUES[1:]]
     if expected is None:
         assert reason(values=values) == "no value before the year"
     else:
         assert str(only_row(values=values)["previous_value_date"].date()) == expected
+
+
+@pytest.mark.parametrize("dates, expected", [
+    (["2023-09-01"], "2023-09-01"),
+    (["2023-10-10", "2024-02-29", "2024-03-01"], "2024-02-29"),    # the last one up to the end of February
+    (["2023-08-31"], None),
+    (["2024-03-01"], None),
+])
+def test_mid_season_value_is_the_last_one_from_september_to_february(dates, expected):
+    values = [VALUES[0], *[(date, 5_000_000) for date in dates], VALUES[2]]
+    if expected is None:
+        assert reason(values=values) == "no value during the season"
+    else:
+        assert str(only_row(values=values)["mid_season_value_date"].date()) == expected
 
 
 @pytest.mark.parametrize("birth_date, age", [("1995-06-10", 29), ("1995-06-11", 28)])
@@ -262,7 +282,7 @@ def test_age_is_counted_on_the_day_of_the_value(birth_date, age):
 
 @pytest.mark.parametrize("birth_date, age", [("1995-06-30", 29), ("1995-07-01", 28)])
 def test_age_without_a_value_is_counted_on_30_june(birth_date, age):
-    assert only_row(values=VALUES[:1], details={"birth_date": birth_date})["age"] == age
+    assert only_row(values=VALUES[:2], details={"birth_date": birth_date})["age"] == age
 
 
 # The real files and the command
@@ -280,7 +300,7 @@ def folder(tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def real(folder):
-    dates = ["birth_date", "value_date", "previous_value_date"]
+    dates = ["birth_date", "value_date", "previous_value_date", "mid_season_value_date"]
     return pd.read_csv(folder / "players_table.csv", parse_dates=dates)
 
 
@@ -300,13 +320,17 @@ def test_real_values_come_after_the_stats_and_previous_values_before(real):
     assert (rows["value_date"] > rows["league_end"]).all()
     assert (rows["value_date"] <= pd.to_datetime(year + "-08-31")).all()
     assert (rows["previous_value_date"] <= pd.to_datetime((rows["year_ending"] - 1).astype(str) + "-08-31")).all()
+    assert (rows["mid_season_value_date"] > rows["previous_value_date"]).all()
+    assert rows["mid_season_value_date"].dt.month.isin([9, 10, 11, 12, 1, 2]).all()
+    assert (rows["value_date"] - rows["mid_season_value_date"]).min().days >= 60
 
 
 @needs_real_files
 def test_real_inputs_are_complete_and_inside_the_limits(real):
-    # The 16 inputs without position and league, as agreed in the plan.
+    # The 17 inputs without position and league, as agreed in the plan.
     assert LIMITS == {
-        "age": (16, 43), "previous_value_eur": (25_000, 200_000_000), "matches": (1, 40), "starts": (0, 38),
+        "age": (16, 43), "previous_value_eur": (25_000, 200_000_000),
+        "mid_season_value_eur": (25_000, 200_000_000), "matches": (1, 40), "starts": (0, 38),
         "minutes": (900, 3420), "team_points_per_match": (0, 3), "goals_per_90": (0, 1.6), "assists_per_90": (0, 0.9),
         "shots_per_90": (0, 7.5), "shots_on_target_per_90": (0, 3.1), "crosses_per_90": (0, 13.5),
         "fouls_won_per_90": (0, 5.5), "interceptions_per_90": (0, 4.5), "tackles_won_per_90": (0, 4.2),

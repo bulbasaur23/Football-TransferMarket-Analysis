@@ -22,7 +22,7 @@ class ValueModel:
     Inside, it learns the logarithm of the value, so half and double count as equally wrong.
     """
 
-    def __init__(self, kind, settings, league_as="number", use_last_year=True, adjust_prices=True):
+    def __init__(self, kind, settings, adjust_prices=True, **feature_choices):
         if kind == "ridge":
             self.model = make_pipeline(StandardScaler(), Ridge(**settings))
         elif kind == "boosting":
@@ -31,7 +31,8 @@ class ValueModel:
                 learning_rate=0.05, early_stopping=False, random_state=0, **settings)
         else:
             raise ValueError(f"Unknown kind of model: {kind}")
-        self.feature_choices = {"league_as": league_as, "use_last_year": use_last_year}
+        # Passed on to make_features, for example use_last_year=False.
+        self.feature_choices = feature_choices
         self.adjust_prices = adjust_prices
 
     def fit(self, train, table):
@@ -53,10 +54,8 @@ def restate_prices(rows):
     """Multiply older values so that every season has the middle value of the latest one."""
     middle = rows.groupby("year_ending")["value_eur"].median()
     factor = rows["year_ending"].map(middle.iloc[-1] / middle)
-    return rows.assign(
-        value_eur=rows["value_eur"] * factor,
-        previous_value_eur=rows["previous_value_eur"] * factor,
-    )
+    values = ["value_eur", "previous_value_eur", "mid_season_value_eur"]
+    return rows.assign(**{column: rows[column] * factor for column in values})
 
 
 def typical_value(train, rows):

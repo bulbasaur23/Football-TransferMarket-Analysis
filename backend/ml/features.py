@@ -1,4 +1,4 @@
-"""Turn the 16 inputs into numbers a model can use. Training and the website both use this file."""
+"""Turn the 17 inputs into numbers a model can use. Training and the website both use this file."""
 
 import numpy as np
 import pandas as pd
@@ -11,7 +11,7 @@ STATS = [
 ]
 UNSCALED = ["age", "matches", "starts", "minutes", "team_points_per_match"]
 INPUTS = [
-    "position", "league", "age", "previous_value_eur",
+    "position", "league", "age", "previous_value_eur", "mid_season_value_eur",
     "matches", "starts", "minutes", "team_points_per_match", *STATS,
 ]
 
@@ -29,21 +29,24 @@ def measure_seasons(table):
     return {"stats": stats, "leagues": leagues.sub(average_player, level="year_ending")}
 
 
-def make_features(rows, seasons, league_as="number", use_last_year=True):
+def make_features(rows, seasons, league_as="number", use_last_year=True, use_mid_season=True):
     """Return one row of numbers for each player."""
     unknown = set(rows["year_ending"]) - set(seasons["leagues"].index.get_level_values("year_ending"))
     if unknown:
         raise ValueError(f"No season measurements for {sorted(unknown)}")
     for column, allowed in {"position": POSITIONS, "league": LEAGUES}.items():
         if not rows[column].isin(allowed).all():
-            raise ValueError(f"Unknown {column}: {sorted(set(rows[column]) - set(allowed))}")
+            raise ValueError(f"Unknown {column}: {sorted(map(str, set(rows[column]) - set(allowed)))}")
 
     features = rows[UNSCALED].astype(float)
     features["age_squared"] = features["age"] ** 2
+    # Young players' values grow faster, so an earlier value means more at some ages.
     if use_last_year:
         features["last_year"] = np.log(rows["previous_value_eur"].astype(float))
-        # Young players' values grow faster, so last year's value means more at some ages.
         features["last_year_x_age"] = features["last_year"] * features["age"]
+    if use_mid_season:
+        features["mid_season"] = np.log(rows["mid_season_value_eur"].astype(float))
+        features["mid_season_x_age"] = features["mid_season"] * features["age"]
 
     # How unusual is each stat for this position and season? 0 is average, 1 is clearly above.
     normal = seasons["stats"].reindex(pd.MultiIndex.from_frame(rows[["year_ending", "position"]]))

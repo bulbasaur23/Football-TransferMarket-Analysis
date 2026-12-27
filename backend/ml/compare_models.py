@@ -18,6 +18,7 @@ SETTINGS = {
 VERSIONS = {
     "main version": {},
     "without last year's value": {"use_last_year": False},
+    "without mid-season value": {"use_mid_season": False},
     "league as yes/no columns": {"league_as": "columns"},
     "without price adjustment": {"adjust_prices": False},
 }
@@ -74,20 +75,29 @@ class TypicalValue:
         return typical_value(self.train, rows)
 
 
-class LastYearsValue:
-    """Baseline 2: repeat last year's value."""
+class RepeatValue:
+    """Baselines 2 and 3: repeat an earlier value of the player."""
+
+    def __init__(self, column):
+        self.column = column
 
     def fit(self, train, table):
         return self
 
     def predict(self, rows):
-        return rows["previous_value_eur"].astype(float)
+        return rows[self.column].astype(float)
+
+
+BASELINES = {
+    "typical value for position and age": TypicalValue,
+    "repeat last year's value": lambda: RepeatValue("previous_value_eur"),
+    "repeat mid-season value": lambda: RepeatValue("mid_season_value_eur"),
+}
 
 
 def compare(table):
     """Return the average errors, the errors per year, the best settings and the predictions."""
-    baselines = {"typical value for position and age": TypicalValue, "repeat last year's value": LastYearsValue}
-    predictions = {(name, ""): predict_tuning_years(table, baseline) for name, baseline in baselines.items()}
+    predictions = {(name, ""): predict_tuning_years(table, baseline) for name, baseline in BASELINES.items()}
     best = {}
     for kind, settings in SETTINGS.items():
         best[kind] = best_setting(table, kind, settings)

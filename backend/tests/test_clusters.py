@@ -49,7 +49,7 @@ def test_style_is_the_eight_stats_scaled_as_in_the_value_model():
 def test_only_playing_stats_and_position_decide_the_group(fitted):
     table, _, seasons, groups, _ = fitted
     changed = table.assign(
-        age=16, previous_value_eur=25_000, league="la_liga", matches=1, starts=0, minutes=900, team_points_per_match=0)
+        age=16, previous_value_eur=25_000, mid_season_value_eur=25_000, league="la_liga", matches=1, starts=0, minutes=900, team_points_per_match=0)
     pd.testing.assert_frame_equal(assign_groups(table, seasons, groups), assign_groups(changed, seasons, groups))
 
 

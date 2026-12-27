@@ -1,7 +1,8 @@
 """Turn the matched stats into the final table: one row per player per year.
 
 The date rules matter most here. The value to predict comes after the season, so the
-stats are already known on that day. Last year's value comes from before the season.
+stats are already known on that day. Last year's value comes from before the season, and
+the mid-season value from September to February, long before the value to predict.
 """
 
 import pandas as pd
@@ -20,6 +21,7 @@ TOTALS = ["matches", "starts", "minutes", *PLAYING_STATS, "yellow_cards", "red_c
 # The lowest and highest number each slider allows. No real player may fall outside.
 LIMITS = {
     "age": (16, 43), "previous_value_eur": (25_000, 200_000_000),
+    "mid_season_value_eur": (25_000, 200_000_000),
     "matches": (1, 40), "starts": (0, 38), "minutes": (900, 3420), "team_points_per_match": (0, 3),
     "goals_per_90": (0, 1.6), "assists_per_90": (0, 0.9), "shots_per_90": (0, 7.5),
     "shots_on_target_per_90": (0, 3.1), "crosses_per_90": (0, 13.5), "fouls_won_per_90": (0, 5.5),
@@ -40,7 +42,7 @@ SKIPPED_POSITIONS = {"Goalkeeper", "Defender", "Midfield", "midfield", "Attack",
 OUTPUT_COLUMNS = [
     "year_ending", "player_id", "name", "birth_date", "nation", "clubs", "foot", "height_in_cm",
     "yellow_cards", "red_cards", "position", "league", *LIMITS,
-    "previous_value_date", "value_eur", "value_date",
+    "previous_value_date", "mid_season_value_date", "value_eur", "value_date",
 ]
 
 
@@ -84,7 +86,7 @@ def check_seasons_are_finished(matched, season_ends):
 
 def add_up_clubs(rows, season_ends):
     """Combine the clubs of each player in each year into one row."""
-    rows = rows.merge(season_ends, on=["year_ending", "league"], how="left")
+    rows = rows.merge(season_ends, on=["year_ending", "league"], how="left", validate="many_to_one")
     rows["league_minutes"] = rows.groupby([*PLAYER_YEAR, "league"])["minutes"].transform("sum")
     # Blank team points are left out of the average, together with their minutes.
     rows["points_minutes"] = rows["minutes"].where(rows["team_points_per_match"].notna())
@@ -119,27 +121,29 @@ def usual_positions(starts):
 
 
 def add_values(table, values):
-    """Add the value to predict and last year's value, each with its date."""
+    """Add the value to predict, last year's value and the mid-season value, each with its date."""
     end_of_august = pd.to_datetime(table["year_ending"].astype(str) + "-08-31")
     table = table.assign(
         window_end=end_of_august,
         year_start=end_of_august - pd.DateOffset(years=1),
         too_old=end_of_august - pd.DateOffset(years=2),
+        first_of_march=pd.to_datetime(table["year_ending"].astype(str) + "-03-01"),
     )
-    dated = table[[*PLAYER_YEAR, "season_end", "window_end", "year_start", "too_old"]].merge(values, on="player_id")
-    dated = dated.sort_values("date")
+    limits = ["season_end", "window_end", "year_start", "too_old", "first_of_march"]
+    dated = table[[*PLAYER_YEAR, *limits]].merge(values, on="player_id").sort_values("date")
 
     after = dated[(dated["date"] > dated["season_end"]) & (dated["date"] <= dated["window_end"])]
     before = dated[(dated["date"] > dated["too_old"]) & (dated["date"] <= dated["year_start"])]
+    during = dated[(dated["date"] > dated["year_start"]) & (dated["date"] < dated["first_of_march"])]
     first_after = after.drop_duplicates(PLAYER_YEAR, keep="first")
     last_before = before.drop_duplicates(PLAYER_YEAR, keep="last")
+    last_during = during.drop_duplicates(PLAYER_YEAR, keep="last")
 
-    wanted = [*PLAYER_YEAR, "value_eur", "date"]
-    table = table.merge(first_after[wanted].rename(columns={"date": "value_date"}), on=PLAYER_YEAR, how="left")
-    table = table.merge(
-        last_before[wanted].rename(columns={"value_eur": "previous_value_eur", "date": "previous_value_date"}),
-        on=PLAYER_YEAR, how="left")
-    return table.astype({"value_eur": "Int64", "previous_value_eur": "Int64"})
+    for name, found in {"value": first_after, "previous_value": last_before, "mid_season_value": last_during}.items():
+        found = found[[*PLAYER_YEAR, "value_eur", "date"]]
+        found = found.rename(columns={"value_eur": f"{name}_eur", "date": f"{name}_date"})
+        table = table.merge(found, on=PLAYER_YEAR, how="left").astype({f"{name}_eur": "Int64"})
+    return table
 
 
 def age_in_years(table):
@@ -160,6 +164,7 @@ def reasons_to_leave_out(table):
         "no outfield position": table["position"].isna(),
         "no birth date": table["birth_date"].isna(),
         "no value before the year": table["previous_value_eur"].isna(),
+        "no value during the season": table["mid_season_value_eur"].isna(),
         "a stat is missing": table[["team_points_per_match", *TOTALS]].isna().any(axis=1),
         "impossible numbers": impossible.fillna(False),
     }
