@@ -1,0 +1,17 @@
+# Direct dependencies only, for Python 3.11.
+
+# Data
+pandas==3.1.2
+numpy==2.4.6
+duckdb==2.0.1
+
+# Models
+scikit-learn==1.9.1
+
+# Backend
+fastapi==0.168.5
+uvicorn==0.58.0
+
+# Tests (httpx2 is needed by FastAPI's test client)
+pytest==9.2.0
+httpx2==2.18.2

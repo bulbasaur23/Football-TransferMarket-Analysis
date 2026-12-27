@@ -1,0 +1,38 @@
+# Raw data and generated models. The leading slash means "project root only",
+# so the source folder backend/data/ is still tracked.
+/data/
+/artifacts/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+
+# Frontend
+node_modules/
+dist/
+.vite/
+coverage/
+*.log
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.local
+.vscode/
+.idea/
+.claude/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Planning notes, kept on this computer only
+/PLAN.md
+/PROJECT_BRIEF.md
