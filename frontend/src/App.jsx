@@ -32,7 +32,9 @@ export default function App() {
     show(next);
   }
   useEffect(() => {
-    if (moveFocus.current) panels.current[view].focus({ preventScroll: true });
+    const panel = panels.current[view];
+    const search = moveFocus.current === "search" && panel.querySelector(".search input:not([disabled])");
+    if (moveFocus.current) (search || panel).focus({ preventScroll: true });
     moveFocus.current = false;
   });
 
@@ -91,13 +93,13 @@ export default function App() {
               <StatsSlide
                 status={status}
                 options={form.options}
-                inputs={stats.inputs}
-                player={stats.player}
-                real={stats.real}
-                loading={stats.loading}
+                players={form.players}
+                listLoading={form.loading}
+                stats={stats}
                 count={count}
                 clash={clash}
-                onChange={stats.change}
+                onReset={() => { stats.reset(); moveFocus.current = true; }}
+                onClear={() => { stats.clear(); moveFocus.current = "search"; }}
               />
             ) : (
               <EmptySlide
@@ -152,9 +154,14 @@ function useView() {
 
 const viewInAddress = () => SLIDES.findIndex((slide) => `#${slide.id}` === window.location.hash); // -1 is HOME
 
-/** The stats on the page, the player they came from and that player's real stats. "loading" is the player whose stats are on their way. */
+const NO_STATS = { player: null, real: null, name: "", inputs: {}, loading: null, problem: null };
+
+/**
+ * The stats on the page. "player" is the chosen player and "real" their own stats. "name" is the text in the
+ * search box, with or without a chosen player. "loading" is the player whose stats are on their way.
+ */
 function useStats() {
-  const [stats, setStats] = useState({ player: null, real: null, inputs: {}, loading: null, problem: null });
+  const [stats, setStats] = useState(NO_STATS);
   const newest = useRef(0);
 
   async function load(player) {
@@ -163,14 +170,25 @@ function useStats() {
     setStats((before) => ({ ...before, loading: player, problem: null }));
     try {
       const { inputs, ...loaded } = await getPlayer(player.id);
-      settle({ player: loaded, real: inputs, inputs, loading: null, problem: null });
+      settle({ ...NO_STATS, player: loaded, real: inputs, name: loaded.name, inputs });
     } catch (error) {
       const code = error.code === "backend_off" ? "backend_stopped" : "player_missing";
       settle((before) => ({ ...before, loading: null, problem: { code, player } }));
     }
   }
   const change = (inputs) => setStats((before) => ({ ...before, inputs }));
-  return { ...stats, load, change };
+  const reset = () => change(stats.real);
+
+  /** A new name lets go of the player, also of one that is still loading. The numbers stay. */
+  function rename(name) {
+    newest.current++;
+    setStats((before) => ({ ...before, player: null, real: null, name, loading: null }));
+  }
+  function clear() {
+    newest.current++;
+    setStats(NO_STATS);
+  }
+  return { ...stats, load, change, reset, rename, clear };
 }
 
 /** Load what the form needs. "problem" is the code of the notice to show, or null. */

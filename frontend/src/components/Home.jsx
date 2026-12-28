@@ -1,10 +1,12 @@
+import { useState } from "react";
 import { HOME, SEARCH } from "../text.js";
 import Pitch from "./Pitch.jsx";
 import PlayerSearch, { usePlayerSearch } from "./PlayerSearch.jsx";
 
 /** The opening page: one question, the search, and all players on a pitch. */
 export default function Home({ players, loading, hasStats, onChoose, onOwnStats }) {
-  const search = usePlayerSearch(players, onChoose);
+  const [text, setText] = useState("");
+  const search = usePlayerSearch({ players, text, onText: setText, onChoose });
   const noPlayers = players.length === 0;
   return (
     <>

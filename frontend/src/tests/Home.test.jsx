@@ -9,6 +9,7 @@ import { failure, json, PLAYERS, refused, SAKA, useBackend } from "./backend.js"
 const notice = () => document.querySelector(".wrap[role=alert]");
 const button = (name) => screen.getByRole("button", { name });
 const search = () => screen.getByRole("combobox", { name: "Find a player" });
+const chosenName = () => screen.getByRole("combobox", { name: "Find a player, optional" });
 const found = () => screen.queryAllByRole("option").map((option) => option.textContent);
 const lit = () => document.querySelectorAll(".pitch-found circle").length;
 
@@ -52,7 +53,7 @@ test("typing lists the matching players and lights them up on the pitch", async 
 test("Enter picks the only match, and the stats open", async () => {
   await openHome();
   await userEvent.type(search(), "saka{Enter}");
-  expect(await screen.findByRole("heading", { level: 1, name: "Bukayo Saka" })).toBeTruthy();
+  expect(await screen.findByDisplayValue("Bukayo Saka")).toBeTruthy();
   expect(screen.getByText("Arsenal, winger, 24 years old. Stats from the year to June 2026.")).toBeTruthy();
   expect(screen.getAllByText("17 of 17").length).toBeGreaterThan(0);
   for (const value of ["0.28", "0.20", "4.94", "2,210", "26", "2.26", "24", "€150m", "€130m", "Premier League", "Winger or attacking midfielder"]) {
@@ -67,7 +68,7 @@ test("a click picks a player", async () => {
   await openHome();
   await userEvent.type(search(), "a");
   await userEvent.click(screen.getByRole("option", { name: /Bukayo Saka/ }));
-  expect(await screen.findByRole("heading", { level: 1, name: "Bukayo Saka" })).toBeTruthy();
+  expect(await screen.findByDisplayValue("Bukayo Saka")).toBeTruthy();
   await screen.findAllByText("17 of 17");
 });
 
@@ -168,7 +169,7 @@ test("only the newest choice counts", async () => {
   await userEvent.type(search(), "saka{Enter}");
   await screen.findAllByText("17 of 17");
   await act(async () => answerPalmer(new Response(JSON.stringify({ ...SAKA, id: 4, name: "Cole Palmer" }))));
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Bukayo Saka");
+  expect(chosenName().value).toBe("Bukayo Saka");
 });
 
 test.each([
@@ -280,7 +281,7 @@ test("a player that fails keeps the old stats, and Try again leads to the new on
   await userEvent.click(button("FootStatsEval"));
   await userEvent.type(search(), "palmer{Enter}");
   await screen.findByRole("button", { name: "Try again" });
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Bukayo Saka");
+  expect(chosenName().value).toBe("Bukayo Saka");
   expect(screen.getAllByText("17 of 17").length).toBeGreaterThan(0);
 
   await userEvent.click(button("FootStatsEval"));
@@ -294,7 +295,7 @@ test("a player that fails keeps the old stats, and Try again leads to the new on
   expect(screen.queryByText("No prediction yet")).toBeNull();
   await act(async () => answer(new Response(JSON.stringify({ ...SAKA, id: 4, name: "Cole Palmer" }))));
   await userEvent.click(screen.getByRole("tab", { name: "Stats" }));
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Cole Palmer");
+  expect(chosenName().value).toBe("Cole Palmer");
 });
 
 test("after Try again on the Stats slide, the arrow keys still stay on the tabs", async () => {

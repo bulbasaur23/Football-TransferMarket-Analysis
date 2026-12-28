@@ -143,8 +143,10 @@ The question, the player search and a football pitch. Each player is one dot, in
 | Name typed but not chosen, although the list has it | "Pick a player from the list, or keep going without one." |
 | Player chosen | "Arsenal, winger, 24 years old. Stats from the year to June 2026." |
 | Name changed afterwards | The link to the player goes, the numbers stay |
-| One change | "Goals: 1.09, really 0.28" and a Reset button |
+| Player chosen, box clicked again | The whole name is selected, so typing starts a new search. No list opens |
+| One change | "Goals: 1.09, really 0.28" and a Reset button. Reset brings the real stats back |
 | More changes | "4 changes: goals, assists, minutes and age". If there are more: three names and how many more |
+| Anything set or typed in the search box | A Clear button. It empties the whole form and puts the cursor in the search box |
 | Number that isn't possible | It moves to the nearest possible number and says why: "Goals can't be higher than shots on target (1.09)." |
 | Something typed that is not a number | "Please type a number." and the old number comes back |
 | Changing the league makes the minutes too high | "This league has 34 matches, so minutes can't be higher than 3,060." No new prediction until it is fixed |

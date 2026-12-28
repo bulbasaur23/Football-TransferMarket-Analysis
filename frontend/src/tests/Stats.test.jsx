@@ -304,7 +304,7 @@ test("a message goes away when another player's stats arrive", async () => {
   expect(message()).toBe("Please type a number.");
   backend.change({ "/api/players/4": json({ ...SAKA, id: 4, name: "Cole Palmer" }) });
   await userEvent.click(button("Try again"));
-  await screen.findByRole("heading", { name: "Cole Palmer" });
+  await screen.findByDisplayValue("Cole Palmer");
   await waitFor(() => expect(message()).toBe(""));
 });
 

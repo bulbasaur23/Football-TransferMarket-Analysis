@@ -2,15 +2,17 @@ import { useRef, useState } from "react";
 import { writeValue } from "../format.js";
 import { nearestPossible, readNumber } from "../inputs.js";
 import {
-  ALL_INPUTS, changes, FORM, GROUPS, INPUT_NAMES, loadingPlayer, PAGE, playerLine, POSITIONS, typicalRange,
+  ALL_INPUTS, changes, FORM, GROUPS, INPUT_NAMES, loadingPlayer, PAGE, playerLine, POSITIONS, SEARCH, typicalRange,
 } from "../text.js";
 import Field from "./Field.jsx";
+import PlayerSearch, { usePlayerSearch } from "./PlayerSearch.jsx";
 
 /**
- * The 17 inputs in three groups. "player" is the chosen player and "real" their own stats, "loading" is the
- * player whose stats are on their way. "clash" is a number that doesn't fit the others, as { key, text }.
+ * The player search and the 17 inputs in three groups. "players" and "listLoading" are for the search.
+ * "stats" is what useStats returns. "clash" is a number that doesn't fit the others, as { key, text }.
  */
-export default function StatsSlide({ status, options, inputs, player, real, loading, count, clash, onChange }) {
+export default function StatsSlide({ status, options, players, listLoading, stats, count, clash, onReset, onClear }) {
+  const { player, real, name, inputs, loading } = stats;
   const [message, setMessage] = useState({}); // the last thing the form said about an input
   const [typing, setTyping] = useState(null); // the box somebody is typing in, as { key, text }
   const waiting = status === "loading" || loading;
@@ -20,7 +22,7 @@ export default function StatsSlide({ status, options, inputs, player, real, load
   function set(key, wanted) {
     const typed = typing && typing.key !== key ? setOne(options, inputs, typing.key, readTyped()) : { inputs, text: "" };
     const result = setOne(options, typed.inputs, key, wanted);
-    if (result.inputs !== inputs) onChange(result.inputs);
+    if (result.inputs !== inputs) stats.change(result.inputs);
     setTyping(null);
 
     let next = {};
@@ -39,7 +41,7 @@ export default function StatsSlide({ status, options, inputs, player, real, load
   const before = useRef(null);
   const remember = () => { before.current = { inputs, message, typing }; };
   function undo() {
-    if (before.current.inputs !== inputs) onChange(before.current.inputs);
+    if (before.current.inputs !== inputs) stats.change(before.current.inputs);
     setMessage(before.current.message);
     setTyping(before.current.typing);
   }
@@ -47,12 +49,42 @@ export default function StatsSlide({ status, options, inputs, player, real, load
   /** What stands under an input on a phone. */
   const messageAt = (key) => [said.key === key && said.text, clash?.key === key && clash.text].filter(Boolean).join(" ");
 
+  const search = usePlayerSearch({
+    players, text: loading?.name ?? name, chosen: Boolean(loading ?? player), onText: stats.rename, onChoose: stats.load,
+  });
+  const noPlayers = players.length === 0;
+  const changed = player ? ALL_INPUTS.filter((key) => inputs[key] !== real[key]) : [];
+  const hasStats = Object.keys(inputs).length > 0;
+
+  /** The line under the name. */
+  function aboutName() {
+    if (loading) return loadingPlayer(loading.name);
+    if (changed.length) return describeChanges(changed, inputs, real, options);
+    if (player) return playerLine(player.clubs, inputs.position, inputs.age);
+    if (search.isOpen) return ""; // the list has its own text
+    if (search.matches) return search.matches.length ? SEARCH.notChosen : SEARCH.notInList;
+    return noPlayers && status === "ready" && !listLoading ? SEARCH.listMissing : SEARCH.optional;
+  }
+
   return (
     <>
+      <h1 className="hidden-title">{PAGE.statsTitle}</h1>
       <div className="stats-top">
-        <div>
-          <h1>{(loading ?? player)?.name ?? PAGE.statsTitle}</h1>
-          <p className="quiet" role="status">{loading ? loadingPlayer(loading.name) : aboutPlayer(player, real, inputs, options)}</p>
+        <div className="name">
+          <PlayerSearch
+            search={search}
+            label={SEARCH.label}
+            placeholder={listLoading && noPlayers ? SEARCH.loading : SEARCH.placeholder}
+            disabled={noPlayers}
+            replaces={hasStats}
+            describedBy="about-player"
+            asTitle
+          />
+          <p className="quiet" id="about-player" role="status">{aboutName()}</p>
+        </div>
+        <div className="actions">
+          {changed.length > 0 && !loading && <button className="ghost" onClick={onReset}>{FORM.reset}</button>}
+          {(hasStats || name) && !waiting && <button className="ghost" onClick={onClear}>{FORM.clear}</button>}
         </div>
         <p className="live">
           {!waiting && PAGE.statsSet}
@@ -110,11 +142,8 @@ function setOne(options, inputs, key, wanted) {
   return { inputs: { ...inputs, [key]: value }, text: reason };
 }
 
-/** The line under the name: who the player is, or what is different from their real stats. */
-function aboutPlayer(player, real, inputs, options) {
-  if (!player) return "";
-  const changed = ALL_INPUTS.filter((key) => inputs[key] !== real[key]);
-  if (!changed.length) return playerLine(player.clubs, inputs.position, inputs.age);
+/** Say what is different from the player's real stats. */
+function describeChanges(changed, inputs, real, options) {
   const write = (key, value) => {
     if (value === undefined) return FORM.notSet;
     return key === "position" ? POSITIONS[value].one : writeValue(options[key], value);
