@@ -79,6 +79,8 @@ In the first two charts, whiskey is this player or the prediction, and cream is 
 
 Market value sliders are uneven, so small values are easy to set. Position and league are lists.
 
+**Typing.** A number counts after Enter, or when the box is left. If another slider is moved first, the typed number counts before it. Escape brings the old number back. In a value box, "725,000" and "725k" are the same amount, and a number below 10,000 without a comma means millions. A finger that starts on a slider but scrolls the page sets nothing.
+
 **Help.** Each input has a short help text from `/api/options`. On a laptop it appears under the sliders. On a phone it appears under the box that is being edited, and the page scrolls until the whole field is visible above the tabs. Messages about a wrong number follow the same rule.
 
 **Label.** A filled cream box with an icon and a word. The icon is a dot left of, inside or right of a box: below, inside or above the usual range.
@@ -142,7 +144,7 @@ The question, the player search and a football pitch. Each player is one dot, in
 | Player chosen | "Arsenal, winger, 24 years old. Stats from the year to June 2026." |
 | Name changed afterwards | The link to the player goes, the numbers stay |
 | One change | "Goals: 1.09, really 0.28" and a Reset button |
-| More changes | "4 changes: goals, assists, minutes and age" |
+| More changes | "4 changes: goals, assists, minutes and age". If there are more: three names and how many more |
 | Number that isn't possible | It moves to the nearest possible number and says why: "Goals can't be higher than shots on target (1.09)." |
 | Something typed that is not a number | "Please type a number." and the old number comes back |
 | Changing the league makes the minutes too high | "This league has 34 matches, so minutes can't be higher than 3,060." No new prediction until it is fixed |

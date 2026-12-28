@@ -123,6 +123,7 @@ const inputName = (key) => lowerFirst(INPUT_NAMES[key]);
 export const FORM = {
   choose: "Choose",
   notANumber: "Please type a number.",
+  notSet: "not set",
   updating: "Updating",
   notUpdated: "Not updated",
   predicted: "Predicted value",
@@ -137,15 +138,20 @@ export const FORM = {
 /** Name what is missing: four names at most, otherwise three and how many more. */
 export function stillNeeded(keys) {
   if (keys.length === ALL_INPUTS.length) return `Set all ${ALL_INPUTS.length} stats to get a prediction.`;
+  return `Still needed: ${shortList(keys)}.`;
+}
+
+/** Name up to four inputs. If there are more, name three and count the rest. */
+function shortList(keys) {
   const names = keys.map(inputName);
-  return `Still needed: ${joinWords(names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names)}.`;
+  return joinWords(names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names);
 }
 
 /** Say what differs from the real stats. Each change is { key, now, real }. */
 export function changes(changed) {
   const [{ key, now, real }] = changed;
   if (changed.length === 1) return `${INPUT_NAMES[key]}: ${now}, really ${real}`;
-  return `${changed.length} changes: ${joinWords(changed.map((change) => inputName(change.key)))}`;
+  return `${changed.length} changes: ${shortList(changed.map((change) => change.key))}`;
 }
 
 export const missingCount = (count) => `${count} ${count === 1 ? "stat is" : "stats are"} still missing.`;

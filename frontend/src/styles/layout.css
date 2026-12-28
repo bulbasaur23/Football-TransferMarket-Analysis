@@ -136,7 +136,7 @@ main {
 
 @media (max-width: 60em) {
   html {
-    scroll-padding-block: 4.5rem 5.25rem;
+    scroll-padding-block: 6rem 5.25rem; /* very large text gives the top bar two lines */
   }
 
   #root {

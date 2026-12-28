@@ -6,6 +6,7 @@ import App from "../App.jsx";
 import { placeOnPitch } from "../players.js";
 import { failure, json, PLAYERS, refused, SAKA, useBackend } from "./backend.js";
 
+const notice = () => document.querySelector(".wrap[role=alert]");
 const button = (name) => screen.getByRole("button", { name });
 const search = () => screen.getByRole("combobox", { name: "Find a player" });
 const found = () => screen.queryAllByRole("option").map((option) => option.textContent);
@@ -55,9 +56,9 @@ test("Enter picks the only match, and the stats open", async () => {
   expect(screen.getByText("Arsenal, winger, 24 years old. Stats from the year to June 2026.")).toBeTruthy();
   expect(screen.getAllByText("17 of 17").length).toBeGreaterThan(0);
   for (const value of ["0.28", "0.20", "4.94", "2,210", "26", "2.26", "24", "€150m", "€130m", "Premier League", "Winger or attacking midfielder"]) {
-    expect(screen.getByText(value)).toBeTruthy();
+    expect(screen.getByDisplayValue(value)).toBeTruthy();
   }
-  expect(screen.queryByText("Not set")).toBeNull();
+  for (const box of screen.getAllByRole("textbox")) expect(box.value).not.toBe("");
   expect(screen.getByText("No prediction yet.")).toBeTruthy();
   expect(document.activeElement).toBe(screen.getByRole("tabpanel", { name: "Stats" }));
 });
@@ -154,7 +155,7 @@ test("while a player loads, the page says so and shows no numbers", async () => 
   await openHome({ "/api/players/3": () => new Promise((resolve) => { answer = resolve; }) });
   await userEvent.type(search(), "saka{Enter}");
   expect(screen.getByText("Loading Bukayo Saka's stats")).toBeTruthy();
-  expect(screen.queryByText("Not set")).toBeNull();
+  expect(screen.queryByPlaceholderText("Not set")).toBeNull();
   await act(async () => answer(new Response(JSON.stringify(SAKA))));
   expect(screen.getAllByText("17 of 17").length).toBeGreaterThan(0);
 });
@@ -177,12 +178,12 @@ test.each([
   const backend = await openHome({ "/api/players/3": answer });
   await userEvent.type(search(), "saka{Enter}");
   await screen.findByRole("button", { name: "Try again" });
-  expect(screen.getByRole("alert").textContent).toContain(message);
+  expect(notice().textContent).toContain(message);
   expect(screen.getAllByText("0 of 17").length).toBeGreaterThan(0);
   backend.change({ "/api/players/3": json(SAKA) });
   await userEvent.click(button("Try again"));
   await screen.findAllByText("17 of 17");
-  expect(screen.getByRole("alert").textContent).toBe("");
+  expect(notice().textContent).toBe("");
 });
 
 test("with all stats set, a result slide no longer asks for stats", async () => {
@@ -286,7 +287,7 @@ test("a player that fails keeps the old stats, and Try again leads to the new on
   let answer;
   backend.change({ "/api/players/4": () => new Promise((resolve) => { answer = resolve; }) });
   await userEvent.click(button("Try again"));
-  expect(screen.getByRole("alert").textContent).toBe("");
+  expect(notice().textContent).toBe("");
   expect(screen.getByText("Loading Cole Palmer's stats")).toBeTruthy();
   expect(document.activeElement).toBe(screen.getByRole("tabpanel", { name: "Stats" }));
   await userEvent.click(screen.getByRole("tab", { name: "Value" }));

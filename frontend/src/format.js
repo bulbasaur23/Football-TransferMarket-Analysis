@@ -14,9 +14,9 @@ export function enoughDecimals(amounts) {
 }
 
 /** Write an amount in words, for screen readers. */
-export function spokenEuros(amount) {
+export function spokenEuros(amount, decimals = 1) {
   const thousands = Math.round(amount / 1e3);
-  return thousands < 1000 ? `${thousands} thousand euros` : `${round(amount / 1e6, 1)} million euros`;
+  return thousands < 1000 ? `${thousands} thousand euros` : `${round(amount / 1e6, decimals)} million euros`;
 }
 
 /** Turn 2026-06-03 into 3 June 2026. */

@@ -17,6 +17,7 @@ test("different amounts never look the same", () => {
 
 test("amounts for screen readers", () => {
   expect(spokenEuros(134_312_345)).toBe("134.3 million euros");
+  expect(spokenEuros(134_567_000, 3)).toBe("134.567 million euros");
   expect(spokenEuros(446_000)).toBe("446 thousand euros");
   expect(spokenEuros(999_999)).toBe("1 million euros");
 });

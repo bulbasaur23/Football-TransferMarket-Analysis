@@ -5,7 +5,8 @@ import Home from "./components/Home.jsx";
 import Notice from "./components/Notice.jsx";
 import StatsSlide from "./components/StatsSlide.jsx";
 import Tabs from "./components/Tabs.jsx";
-import { ALL_INPUTS, BUTTONS, FORM, PAGE, setCount, SITE_NAME, SLIDES, stillNeeded } from "./text.js";
+import { describeInputs, firstClash } from "./inputs.js";
+import { ALL_INPUTS, BUTTONS, fixFirst, FORM, PAGE, setCount, SITE_NAME, SLIDES, stillNeeded } from "./text.js";
 
 const HOME = -1; // the opening page. The slides are 0 to 3.
 const STATS = 0;
@@ -22,6 +23,8 @@ export default function App() {
   const status = formLoading ? "loading" : form.options ? "ready" : form.problem;
   const missing = ALL_INPUTS.filter((key) => !(key in stats.inputs));
   const count = formLoading || stats.loading ? PAGE.loading : setCount(ALL_INPUTS.length - missing.length);
+
+  const clash = form.options && firstClash(form.options, stats.inputs);
 
   // The button that was pressed may go away, so the focus moves to the page or slide.
   function showAndFocus(next) {
@@ -90,8 +93,11 @@ export default function App() {
                 options={form.options}
                 inputs={stats.inputs}
                 player={stats.player}
+                real={stats.real}
                 loading={stats.loading}
                 count={count}
+                clash={clash}
+                onChange={stats.change}
               />
             ) : (
               <EmptySlide
@@ -107,7 +113,7 @@ export default function App() {
       {!atHome && (
         <nav className="foot wrap" aria-label={PAGE.footer}>
           {view === STATS && (
-            <p className="need">{form.options && !stats.loading && (missing.length ? stillNeeded(missing) : FORM.noPrediction)}</p>
+            <p className="need">{form.options && !stats.loading && nextStep(missing, clash)}</p>
           )}
           {view > STATS && <button className="ghost" onClick={() => showAndFocus(view - 1)}>{BUTTONS.back}</button>}
           {view === STATS && <button className="main" aria-disabled="true">{SLIDES[STATS].next}</button>}
@@ -115,6 +121,12 @@ export default function App() {
       )}
     </>
   );
+}
+
+/** What the visitor still has to do before there can be a prediction. */
+function nextStep(missing, clash) {
+  if (clash) return fixFirst(clash.key);
+  return missing.length ? stillNeeded(missing) : FORM.noPrediction;
 }
 
 /** Which page is open. The address ends in #stats, #value and so on, so the browser's Back button works. */
@@ -140,9 +152,9 @@ function useView() {
 
 const viewInAddress = () => SLIDES.findIndex((slide) => `#${slide.id}` === window.location.hash); // -1 is HOME
 
-/** The stats on the page and the player they came from. "loading" is the player whose stats are on their way. */
+/** The stats on the page, the player they came from and that player's real stats. "loading" is the player whose stats are on their way. */
 function useStats() {
-  const [stats, setStats] = useState({ player: null, inputs: {}, loading: null, problem: null });
+  const [stats, setStats] = useState({ player: null, real: null, inputs: {}, loading: null, problem: null });
   const newest = useRef(0);
 
   async function load(player) {
@@ -151,13 +163,14 @@ function useStats() {
     setStats((before) => ({ ...before, loading: player, problem: null }));
     try {
       const { inputs, ...loaded } = await getPlayer(player.id);
-      settle({ player: loaded, inputs, loading: null, problem: null });
+      settle({ player: loaded, real: inputs, inputs, loading: null, problem: null });
     } catch (error) {
       const code = error.code === "backend_off" ? "backend_stopped" : "player_missing";
       settle((before) => ({ ...before, loading: null, problem: { code, player } }));
     }
   }
-  return { ...stats, load };
+  const change = (inputs) => setStats((before) => ({ ...before, inputs }));
+  return { ...stats, load, change };
 }
 
 /** Load what the form needs. "problem" is the code of the notice to show, or null. */
@@ -170,7 +183,7 @@ function useFormData() {
     Promise.allSettled([getOptions(), getPlayers()]).then(([options, players]) => {
       if (!current) return;
       setData((before) => ({
-        options: options.value ?? before.options, // a form that is already there stays
+        options: options.value ? describeInputs(options.value.inputs) : before.options, // a form that is already there stays
         players: players.value ?? before.players,
         loading: false,
         problem: options.reason ? noticeFor(options.reason) : players.reason ? "list_missing" : null,

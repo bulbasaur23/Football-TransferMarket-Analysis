@@ -28,6 +28,7 @@ test.each([
   [text.stillNeeded(text.ALL_INPUTS), "Set all 17 stats to get a prediction."],
   [text.changes([{ key: "goals_per_90", now: "1.09", real: "0.28" }]), "Goals: 1.09, really 0.28"],
   [text.changes(["goals_per_90", "assists_per_90", "minutes", "age"].map((key) => ({ key }))), "4 changes: goals, assists, minutes and age"],
+  [text.changes(text.ALL_INPUTS.map((key) => ({ key }))), "17 changes: goals, assists, shots and 14 more"],
   [text.playerLine(["Arsenal"], "winger", 24), "Arsenal, winger, 24 years old. Stats from the year to June 2026."],
   [text.playersFound(1), "1 player found"],
   [text.playersFound(2), "2 players found"],

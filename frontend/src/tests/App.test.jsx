@@ -8,6 +8,7 @@ import { failure, json, nothingThere, PLAYERS, refused, useBackend } from "./bac
 import options from "./options.json";
 
 const tab = (name) => screen.getByRole("tab", { name });
+const notice = () => document.querySelector(".wrap[role=alert]");
 const button = (name) => screen.getByRole("button", { name });
 
 async function openSite(answers) {
@@ -38,7 +39,7 @@ test("the page shows its name, four slides and all 17 inputs", async () => {
   expect(screen.getByText("Set all 17 stats to get a prediction.")).toBeTruthy();
   expect(button("See the value").getAttribute("aria-disabled")).toBe("true");
   expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
-  expect(screen.getByRole("alert").textContent).toBe("");
+  expect(notice().textContent).toBe("");
 });
 
 test("while the page loads, it says so and offers nothing to set", async () => {
@@ -47,8 +48,8 @@ test("while the page loads, it says so and offers nothing to set", async () => {
   await userEvent.click(button("Set the stats yourself"));
   expect(screen.getAllByText("Loading").length).toBeGreaterThan(0);
   expect(screen.queryByText("Set all 17 stats to get a prediction.")).toBeNull();
-  expect(screen.queryByText("Not set")).toBeNull();
-  expect(screen.getByRole("alert").textContent).toBe("");
+  expect(screen.queryByPlaceholderText("Not set")).toBeNull();
+  expect(notice().textContent).toBe("");
 });
 
 test("only the chosen slide is on the page", async () => {
@@ -99,10 +100,10 @@ test("See the value does nothing while stats are missing", async () => {
 test.each([["nothing answers", refused], ["Vite answers for it", nothingThere]])(
   "a backend that isn't running is explained when %s", async (_, answer) => {
     const backend = await openBrokenSite({ "/api/options": answer, "/api/players": answer });
-    const alert = screen.getByRole("alert");
+    const alert = notice();
     expect(alert.textContent).toContain("The backend isn't running. Start it in the project folder, then try again.");
     expect(within(alert).getByText(COMMAND)).toBeTruthy();
-    expect(screen.queryByText("Not set")).toBeNull();
+    expect(screen.queryByPlaceholderText("Not set")).toBeNull();
     await userEvent.click(tab("Value"));
     expect(screen.getByText("The backend has to run first.")).toBeTruthy();
 
@@ -113,7 +114,7 @@ test.each([["nothing answers", refused], ["Vite answers for it", nothingThere]])
     backend.change({ "/api/options": json(options), "/api/players": json(PLAYERS) });
     await userEvent.click(button("Try again"));
     await screen.findByText("Pick a player, or set all 17 stats.");
-    expect(screen.getByRole("alert").textContent).toBe("");
+    expect(notice().textContent).toBe("");
   });
 
 test("the start command can be copied", async () => {
@@ -134,15 +135,15 @@ test("without a clipboard, the copy button stays and nothing breaks", async () =
 
 test("without the player list, the stats can still be set", async () => {
   await openSite({ "/api/players": refused });
-  const alert = screen.getByRole("alert");
+  const alert = notice();
   expect(alert.textContent).toContain("The player list didn't load. You can still set the stats yourself.");
   expect(within(alert).queryByText(COMMAND)).toBeNull();
-  expect(screen.getAllByText("Not set").length).toBeGreaterThan(0);
+  expect(screen.getAllByPlaceholderText("Not set").length).toBeGreaterThan(0);
 });
 
 test("a server error is not called a stopped backend", async () => {
   await openBrokenSite({ "/api/options": failure(500, "server_error", "Something went wrong.") });
-  expect(screen.getByRole("alert").textContent).toContain("Something went wrong on the server. Your stats are safe. Please try again.");
+  expect(notice().textContent).toContain("Something went wrong on the server. Your stats are safe. Please try again.");
   expect(screen.queryByText(COMMAND)).toBeNull();
 });
 
@@ -151,11 +152,11 @@ test("Try again never hides a form that has already loaded", async () => {
   backend.change({ "/api/options": refused });
   await userEvent.click(button("Try again"));
   await screen.findByText("The backend isn't running.");
-  expect(screen.getAllByText("Not set")).toHaveLength(17);
+  expect(screen.getAllByPlaceholderText("Not set")).toHaveLength(15);
   backend.change({ "/api/options": json(options), "/api/players": json(PLAYERS) });
   await userEvent.click(button("Try again"));
-  await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(""));
-  expect(screen.getAllByText("Not set")).toHaveLength(17);
+  await waitFor(() => expect(notice().textContent).toBe(""));
+  expect(screen.getAllByPlaceholderText("Not set")).toHaveLength(15);
 });
 
 test("a late answer to an older question changes nothing", async () => {
@@ -166,8 +167,8 @@ test("a late answer to an older question changes nothing", async () => {
     "/api/options": () => (asked++ ? json(options)() : new Promise((_, reject) => { failLate = reject; })),
   });
   await act(async () => failLate(new TypeError("Failed to fetch")));
-  expect(screen.getByRole("alert").textContent).toBe("");
-  expect(screen.getAllByText("Not set")).toHaveLength(17);
+  expect(notice().textContent).toBe("");
+  expect(screen.getAllByPlaceholderText("Not set")).toHaveLength(15);
 });
 
 test("the browser's own shortcuts still work on a tab", async () => {

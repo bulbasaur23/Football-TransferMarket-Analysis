@@ -7,6 +7,7 @@
 }
 
 .live {
+  flex: none;
   text-align: end;
 }
 
@@ -35,36 +36,276 @@
   font-size: 1.3125rem;
 }
 
+/* One input: name and number above, slider or list below, then its texts */
 .field {
   display: grid;
-  grid-template-columns: auto auto;
-  column-gap: 1rem;
-  grid-template-rows: minmax(1.5625rem, auto) 1.375rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  grid-template-rows: 1.5625rem 1.375rem;
   align-items: center;
+  align-content: start;
   min-height: 3.375rem;
   color: var(--quiet);
   font-size: 1.125rem;
 }
 
-.field > :nth-child(2):not(.rail) {
+.field > label,
+.field > span {
+  hyphens: auto; /* very large text can need more room than a phone has */
+  overflow-wrap: anywhere;
+}
+
+.field:has(> select) {
+  grid-template-rows: 1.4375rem 1.8125rem;
+}
+
+.field > .slider,
+.field > select,
+.field > p {
+  grid-column: 1 / -1;
+}
+
+.box {
+  width: 7.375rem; /* room for €134.567m */
+  max-width: 45vw;
+  height: 1.5625rem;
+  padding: 0;
+  border: 0;
+  border-block-end: 1.5px solid var(--track-edge);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: var(--bold);
   text-align: end;
 }
 
-.field b {
+.box:hover {
+  border-color: var(--edge);
+}
+
+.box:focus {
+  border-radius: 3px;
+}
+
+.box::placeholder {
+  color: var(--quiet);
+  font-size: 1.125rem;
+  font-weight: 400;
+  opacity: 1;
+}
+
+.field select {
+  width: 100%;
+  height: 1.8125rem;
+  padding: 0 1.75rem 0.125rem 0;
+  border: 0;
+  border-block-end: 2px solid var(--track-edge);
+  border-radius: 0;
+  appearance: none;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--whiskey) 50%) right 8px center / 8px 8px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--whiskey) 50%) right 0 center / 8px 8px no-repeat;
   color: var(--ink);
+  font: inherit;
   font-size: 1.25rem;
+  font-weight: var(--bold);
+  text-overflow: ellipsis;
+  cursor: pointer;
 }
 
-.field > span:first-child {
-  overflow-wrap: break-word; /* long names must not run into the number when text is enlarged */
+.field select:hover {
+  border-color: var(--edge);
 }
 
-.rail {
-  grid-area: 2 / 1 / auto / -1;
-  height: 8px;
+.field option {
+  background: var(--deep);
+  color: var(--ink);
+}
+
+.unset select {
+  color: var(--quiet);
+  font-weight: 400;
+}
+
+.changed .box,
+.changed select {
+  color: var(--whiskey-light);
+}
+
+/* A number that doesn't fit the others */
+.wrong label,
+.wrong .box {
+  color: var(--error);
+}
+
+.wrong label::after {
+  content: " !";
+  font-weight: var(--bold);
+}
+
+.wrong .box {
+  border-color: var(--error);
+}
+
+/* The slider. The middle of the handle moves from half a handle after the start to half a handle before the end. */
+.slider {
+  --handle: 1.25rem;
+  --room: calc(100% - var(--handle));
+  --start: calc(var(--handle) / 2);
+  position: relative;
+  height: 1.375rem;
+  forced-color-adjust: none; /* the slider is only drawn with backgrounds, which high contrast mode would remove */
+}
+
+.slider i {
+  position: absolute;
+  inset-block-start: 50%;
   border-radius: 9px;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.slider .rail {
+  inset-inline: 0;
+  height: 8px;
   background: var(--track);
   box-shadow: inset 0 0 0 1px var(--track-edge);
+}
+
+.slider .fill {
+  inset-inline-start: 0;
+  width: calc(var(--at) * var(--room) + var(--start));
+  height: 8px;
+  background: var(--whiskey);
+}
+
+.unset .fill {
+  display: none;
+}
+
+.wrong .fill {
+  background: var(--error);
+}
+
+.slider .typical {
+  inset-inline-start: calc(var(--low) * var(--room) + var(--start));
+  width: calc((var(--high) - var(--low)) * var(--room));
+  height: 2px;
+  background: var(--ink);
+}
+
+.slider .real {
+  inset-inline-start: calc(var(--real) * var(--room) + var(--start) - 1.5px);
+  width: 3px;
+  height: 1.125rem;
+  background: var(--ink);
+}
+
+.slider input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  outline: none; /* the handle shows the focus */
+  cursor: grab;
+  touch-action: pan-y; /* a finger can still scroll the page up and down */
+}
+
+.slider input:active {
+  cursor: grabbing;
+}
+
+/* The same handle twice, because browsers don't accept both names in one rule. */
+.slider input::-webkit-slider-thumb {
+  width: var(--handle);
+  height: var(--handle);
+  appearance: none;
+  border: var(--edge-width, 5px) solid var(--whiskey);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 var(--ring, 0) var(--ink);
+  transition: border-width 0.12s;
+}
+
+.slider input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--handle);
+  height: var(--handle);
+  border: var(--edge-width, 5px) solid var(--whiskey);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 var(--ring, 0) var(--ink);
+  transition: border-width 0.12s;
+}
+
+.slider input:hover {
+  --edge-width: 3px;
+}
+
+.slider input:active {
+  --edge-width: 7px;
+}
+
+.slider input:focus-visible {
+  --ring: 6px;
+}
+
+.unset .slider input::-webkit-slider-thumb {
+  border: 2px solid var(--quiet);
+  background: var(--bg);
+}
+
+.unset .slider input::-moz-range-thumb {
+  border: 2px solid var(--quiet);
+  background: var(--bg);
+}
+
+/* Texts about one input. On a laptop they share the line under the form, on a phone they stand under the input. */
+.stats {
+  position: relative;
+}
+
+.help {
+  display: none;
+  max-width: calc(100% - 21rem);
+}
+
+.field-message {
+  display: none;
+}
+
+.under {
+  display: flex;
+  min-height: 1.625rem;
+  font-size: 1.125rem;
+}
+
+.under .clash {
+  color: var(--error);
+}
+
+.legend {
+  flex: none;
+  margin-inline-start: auto;
+  padding-inline-start: 1.5rem;
+  color: var(--quiet);
+  font-size: 1.0625rem;
+}
+
+.legend::before {
+  content: "";
+  display: inline-block;
+  width: 2.125rem;
+  height: 8px;
+  margin-inline-end: 0.625rem;
+  border-radius: 9px;
+  background: linear-gradient(var(--ink), var(--ink)) center / 1.125rem 2px no-repeat var(--track);
+  vertical-align: 2px;
+  forced-color-adjust: none;
 }
 
 .waiting .rail,
@@ -78,13 +319,42 @@
   }
 }
 
+@media (min-width: 60.01em) {
+  .stats:not(:has(.field:hover)) .field:focus-within .help,
+  .field:hover .help {
+    display: block;
+    position: absolute;
+    inset-block-start: calc(100% + 0.75rem); /* the line under the form */
+    inset-inline-start: 0;
+  }
+
+  /* A message is more important than a help text. */
+  .stats:has(+ .under :is(.clash, .message):not(:empty)) .help {
+    visibility: hidden;
+  }
+}
+
 @media (min-width: 60.01em) and (max-width: 75em) {
   .stats {
     column-gap: 1.875rem;
   }
+
+  .field select {
+    font-size: 1.0625rem;
+  }
+
+  .stats h2 {
+    font-size: 1.125rem;
+    white-space: nowrap;
+  }
 }
 
 @media (max-width: 60em) {
+  /* The line gets shorter after the first change. The form shouldn't jump up then. */
+  .stats-top .quiet:not(:empty) {
+    min-height: 2lh;
+  }
+
   .live {
     display: none; /* the top bar shows it */
   }
@@ -98,5 +368,80 @@
     grid-template-rows: minmax(2.75rem, auto) 2.75rem;
     min-height: 5.5rem;
     font-size: 1.1875rem;
+  }
+
+  .box {
+    width: 8rem;
+    height: 2.75rem;
+    font-size: 1.3125rem;
+  }
+
+  .field:has(> select) {
+    grid-template-rows: minmax(1.75rem, auto) 2.75rem;
+  }
+
+  .field select {
+    height: 2.75rem;
+  }
+
+  .slider {
+    --handle: 1.625rem;
+    height: 2.75rem;
+  }
+
+  /* The help would only be in the way while a finger moves the slider, so it needs the box or the list. */
+  .field:has(.box:focus, select:focus) .help,
+  .field-message {
+    display: block;
+    max-width: none;
+    padding-block: 0.25rem 0.5rem;
+    line-height: 1.3;
+  }
+
+  .field-message {
+    color: var(--ink);
+  }
+
+  .wrong .field-message {
+    color: var(--error);
+  }
+
+  .stats .field:has(.field-message) .help {
+    display: none; /* the message is more important */
+  }
+
+  .under {
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .under .clash,
+  .under .message {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .legend {
+    margin-inline-start: 0;
+    padding-inline-start: 0;
+  }
+}
+
+/* High contrast mode removes the drawn arrow, so the browser's own list is better there.
+   The page can also be white, where cream marks would be hard to see. */
+@media (forced-colors: active) {
+  .field select {
+    appearance: auto;
+  }
+
+  .slider .real {
+    background: CanvasText;
+  }
+
+  .slider input:focus-visible {
+    outline: 3px solid CanvasText;
   }
 }
