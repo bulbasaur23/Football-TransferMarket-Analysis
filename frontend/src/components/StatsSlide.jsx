@@ -9,9 +9,10 @@ import PlayerSearch, { usePlayerSearch } from "./PlayerSearch.jsx";
 
 /**
  * The player search and the 17 inputs in three groups. "players" and "listLoading" are for the search.
- * "stats" is what useStats returns. "clash" is a number that doesn't fit the others, as { key, text }.
+ * "stats" is what useStats returns. "number" is what stands at the top right, as { title, text, old }.
+ * "clash" is a number that doesn't fit the others, as { key, text }.
  */
-export default function StatsSlide({ status, options, players, listLoading, stats, count, clash, onReset, onClear }) {
+export default function StatsSlide({ status, options, players, listLoading, stats, number, clash, onReset, onClear }) {
   const { player, real, name, inputs, loading } = stats;
   const [message, setMessage] = useState({}); // the last thing the form said about an input
   const [typing, setTyping] = useState(null); // the box somebody is typing in, as { key, text }
@@ -39,9 +40,9 @@ export default function StatsSlide({ status, options, players, listLoading, stat
 
   // A finger that wants to scroll may land on a slider and move it. Then everything goes back to how it was.
   const before = useRef(null);
-  const remember = () => { before.current = { inputs, message, typing }; };
+  const remember = () => { before.current = { inputs, problem: stats.problem, message, typing }; };
   function undo() {
-    if (before.current.inputs !== inputs) stats.change(before.current.inputs);
+    if (before.current.inputs !== inputs) stats.change(before.current.inputs, before.current.problem);
     setMessage(before.current.message);
     setTyping(before.current.typing);
   }
@@ -68,7 +69,7 @@ export default function StatsSlide({ status, options, players, listLoading, stat
 
   return (
     <>
-      <h1 className="hidden-title">{PAGE.statsTitle}</h1>
+      <h1 className="spoken-only">{PAGE.statsTitle}</h1>
       <div className="stats-top">
         <div className="name">
           <PlayerSearch
@@ -87,8 +88,8 @@ export default function StatsSlide({ status, options, players, listLoading, stat
           {(hasStats || name) && !waiting && <button className="ghost" onClick={onClear}>{FORM.clear}</button>}
         </div>
         <p className="live">
-          {!waiting && PAGE.statsSet}
-          <strong>{count}</strong>
+          {number.title}
+          <strong className={number.old ? "old" : undefined} style={{ "--letters": number.text.length }}>{number.text}</strong>
         </p>
       </div>
       <div className={waiting ? "stats waiting" : "stats"} onPointerDown={remember} onPointerCancel={undo}>

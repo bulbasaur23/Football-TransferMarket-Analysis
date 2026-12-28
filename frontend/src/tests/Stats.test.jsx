@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { expect, test, vi } from "vitest";
 import App from "../App.jsx";
-import { failure, json, SAKA, useBackend } from "./backend.js";
+import { failure, json, noAnswer, SAKA, useBackend } from "./backend.js";
 
 const button = (name) => screen.getByRole("button", { name });
 const box = (name) => screen.getByRole("textbox", { name });
@@ -11,6 +11,7 @@ const slider = (name) => screen.getByRole("slider", { name });
 const list = (name) => screen.getByRole("combobox", { name });
 const drag = (name, position) => fireEvent.change(slider(name), { target: { value: String(position) } });
 const field = (name) => slider(name).closest(".field");
+const openStats = () => userEvent.click(screen.getByRole("tab", { name: "Stats" }));
 const message = () => document.querySelector(".message").textContent;
 
 async function openForm(answers) {
@@ -21,12 +22,14 @@ async function openForm(answers) {
   return backend;
 }
 
+/** Predictions have their own tests, so here the backend never answers them. */
 async function openSaka(answers) {
-  const backend = useBackend(answers);
+  const backend = useBackend({ "/api/predict": noAnswer, ...answers });
   render(<StrictMode><App /></StrictMode>);
   await waitFor(() => expect(screen.getByRole("combobox").disabled).toBe(false));
   await userEvent.type(screen.getByRole("combobox"), "saka{Enter}");
   await screen.findAllByText("17 of 17");
+  await openStats();
   return backend;
 }
 
@@ -208,6 +211,7 @@ test("a failed player leaves changed stats alone, a loaded one replaces them", a
   await write("Goals", "0.5");
   await userEvent.click(button("FootStatsEval"));
   await userEvent.type(screen.getByRole("combobox"), "palmer{Enter}");
+  await openStats();
   await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
   await screen.findByRole("button", { name: "Try again" });
   expect(box("Goals").value).toBe("0.50");
@@ -299,6 +303,7 @@ test("a message goes away when another player's stats arrive", async () => {
   const backend = await openSaka({ "/api/players/4": failure(500, "server_error", "Broken.") });
   await userEvent.click(button("FootStatsEval"));
   await userEvent.type(screen.getByRole("combobox"), "palmer{Enter}");
+  await openStats();
   await screen.findByRole("button", { name: "Try again" });
   await write("Goals", "abc");
   expect(message()).toBe("Please type a number.");

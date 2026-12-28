@@ -7,14 +7,6 @@
   gap: 0.75rem 1.5rem;
 }
 
-.hidden-title {
-  position: absolute; /* only for screen readers, because the name in the search box looks like the title */
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 .name {
   flex: 1;
   min-width: 0;
@@ -31,16 +23,17 @@
 
 .live {
   flex: none;
-  min-width: 11.75rem; /* wide enough for every count and for "Loading" */
+  width: 12.75rem; /* fixed, so the name keeps its size whatever stands here */
   text-align: end;
 }
 
 .live strong {
   display: block;
   color: var(--whiskey-light);
-  font-size: 3.125rem;
+  font-size: min(3.125rem, calc(12.75rem / (var(--letters) * 0.65))); /* a long amount gets smaller letters */
   line-height: 1;
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .stats {
@@ -361,6 +354,10 @@
 }
 
 @media (min-width: 60.01em) and (max-width: 75em) {
+  .under {
+    min-height: 3.25rem; /* a message can need two lines here, and the form must not move */
+  }
+
   .stats {
     column-gap: 1.875rem;
   }

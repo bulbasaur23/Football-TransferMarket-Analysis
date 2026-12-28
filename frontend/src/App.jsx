@@ -3,13 +3,23 @@ import { getOptions, getPlayer, getPlayers } from "./api.js";
 import EmptySlide from "./components/EmptySlide.jsx";
 import Home from "./components/Home.jsx";
 import Notice from "./components/Notice.jsx";
+import SimilarSlide from "./components/SimilarSlide.jsx";
+import Spoken from "./components/Spoken.jsx";
 import StatsSlide from "./components/StatsSlide.jsx";
 import Tabs from "./components/Tabs.jsx";
+import ValueSlide, { amountsOf, resultTitle, resultWord } from "./components/ValueSlide.jsx";
+import { spokenEuros } from "./format.js";
 import { describeInputs, firstClash } from "./inputs.js";
-import { ALL_INPUTS, BUTTONS, fixFirst, FORM, PAGE, setCount, SITE_NAME, SLIDES, stillNeeded } from "./text.js";
+import { findPlayers } from "./players.js";
+import { refusedInput, usePrediction } from "./prediction.js";
+import {
+  ALL_INPUTS, BUTTONS, EMPTY, fixFirst, FORM, missingCount, PAGE, setCount, SITE_NAME, SLIDES, spokenResult, stillNeeded,
+} from "./text.js";
 
 const HOME = -1; // the opening page. The slides are 0 to 3.
 const STATS = 0;
+const VALUE = 1;
+const SIMILAR = 2;
 
 export default function App() {
   const form = useFormData();
@@ -19,12 +29,25 @@ export default function App() {
   const moveFocus = useRef(false);
 
   const atHome = view === HOME;
-  const formLoading = form.loading && !form.options; // a form that is already there stays
-  const status = formLoading ? "loading" : form.options ? "ready" : form.problem;
+  const pageLoading = form.loading && !form.options; // a form that is already there stays
   const missing = ALL_INPUTS.filter((key) => !(key in stats.inputs));
-  const count = formLoading || stats.loading ? PAGE.loading : setCount(ALL_INPUTS.length - missing.length);
+  const complete = missing.length === 0;
 
-  const clash = form.options && firstClash(form.options, stats.inputs);
+  // Numbers that don't fit together are never sent. The backend may still refuse one.
+  const misfit = form.options && firstClash(form.options, stats.inputs);
+  const prediction = usePrediction(stats, complete, Boolean(form.options && complete && !misfit && !stats.loading));
+  const refused = refusedInput(prediction.error);
+  const clash = misfit || refused;
+  const { result, current } = prediction;
+
+  const [pick, setPick] = useState({}); // the similar player to compare with. A new answer starts with the first one.
+  const picked = result && pick.answer === result.answer ? pick.index : 0;
+
+  // Why there is no prediction for these stats, although all of them are set
+  let whyNot = null;
+  if (clash) whyNot = fixFirst(clash.key);
+  else if (prediction.error) whyNot = prediction.error.code === "backend_off" ? EMPTY.backendOff : EMPTY.serverError;
+  const old = { word: prediction.waiting ? FORM.updating : FORM.notUpdated, reason: prediction.waiting ? null : whyNot };
 
   // The button that was pressed may go away, so the focus moves to the page or slide.
   function showAndFocus(next) {
@@ -40,13 +63,101 @@ export default function App() {
 
   function choosePlayer(player) {
     stats.load(player);
-    showAndFocus(STATS);
+    showAndFocus(VALUE);
+  }
+  function resetStats() {
+    stats.reset();
+    moveFocus.current = true;
   }
 
+  /** Go on to the value, or to the first input that needs attention. */
+  function seeValue() {
+    if (!blocked) return showAndFocus(VALUE);
+    document.getElementById(missing[0] ?? clash?.key)?.focus();
+  }
+  const blocked = !result && !stats.loading && !(complete && !clash);
+
+  /** The most urgent problem, with what "Try again" does about it. */
+  function findProblem() {
+    const formProblem = { code: form.problem, retry: form.load };
+    if (form.problem && form.problem !== "list_missing") return formProblem;
+    if (stats.problem) {
+      const { code, player } = stats.problem;
+      return { code, player: player.name, retry: () => (atHome ? choosePlayer(player) : stats.load(player)) };
+    }
+    if (prediction.trouble && !refusedInput(prediction.trouble)) {
+      return { code: prediction.trouble.code === "backend_off" ? "backend_stopped" : "server_error", retry: prediction.retry };
+    }
+    return form.problem ? formProblem : null;
+  }
+  const problem = findProblem();
   function tryAgain() {
-    if (!form.problem) return choosePlayer(stats.problem.player);
-    form.load();
+    problem.retry();
     moveFocus.current = true;
+  }
+
+  // The number that is always in view: the predicted value, or how many stats are set
+  const amounts = result && amountsOf(result.answer, current);
+  const comparison = result?.answer.comparison;
+  let number = { title: PAGE.statsSet, text: setCount(ALL_INPUTS.length - missing.length) };
+  if (result) number = { title: current ? resultTitle(comparison) : old.word, text: amounts.value, old: !current };
+  else if (pageLoading || stats.loading) number = { title: "", text: PAGE.loading };
+
+  const typedName = stats.player ? "" : stats.name.trim();
+  const listed = findPlayers(form.players, typedName).length > 0;
+
+  function drawSlide(slide, index) {
+    if (index === STATS) {
+      return (
+        <StatsSlide
+          status={pageLoading ? "loading" : form.options ? "ready" : form.problem}
+          options={form.options}
+          players={form.players}
+          listLoading={form.loading}
+          stats={stats}
+          number={number}
+          clash={clash}
+          onReset={resetStats}
+          onClear={() => { stats.clear(); moveFocus.current = "search"; }}
+        />
+      );
+    }
+    if (result && index === VALUE) {
+      return (
+        <ValueSlide
+          answer={result.answer}
+          current={current}
+          old={old}
+          owner={result.player?.name ?? (listed ? null : typedName || null)}
+          name={typedName}
+          listed={listed}
+          onReset={resetStats}
+        />
+      );
+    }
+    if (result && index === SIMILAR) {
+      return (
+        <SimilarSlide
+          answer={result.answer}
+          current={current}
+          leagues={Object.fromEntries(form.options.league.choices.map(({ value, label }) => [value, label]))}
+          picked={picked}
+          onPick={(place) => setPick({ answer: result.answer, index: place })}
+          onUse={(player) => { stats.load(player); showAndFocus(STATS); }}
+        />
+      );
+    }
+    let reason = missing.length === ALL_INPUTS.length ? EMPTY.nothingSet : missingCount(missing.length);
+    if (!form.options) reason = form.problem === "backend_off" ? EMPTY.backendOff : EMPTY.serverError;
+    return (
+      <EmptySlide
+        slide={slide}
+        busy={pageLoading || stats.loading ? PAGE.loading : prediction.waiting && !result ? EMPTY.workingOut : null}
+        failed={result ? null : whyNot}
+        reason={complete ? null : reason}
+        onGoToStats={result ? null : () => showAndFocus(STATS)}
+      />
+    );
   }
 
   const keepPanel = (place) => (panel) => { panels.current[place] = panel; };
@@ -58,14 +169,21 @@ export default function App() {
           <div className="brand"><button onClick={() => showAndFocus(HOME)}>{SITE_NAME}</button></div>
         )}
         {!atHome && <Tabs label={PAGE.slides} slides={SLIDES} current={view} onChange={show} />}
-        {!atHome && <span className={view < 2 ? "mini repeated" : "mini"}>{count}</span>}
+        {!atHome && (
+          <span className={view < 2 ? "mini repeated" : "mini"}>
+            {result && !current && <small>{old.word}</small>}
+            {current && comparison.status === "hypothetical" && <small className="made-up">{FORM.hypothetical}</small>}{" "}
+            <span className={number.old ? "old" : undefined}>{number.text}</span>
+          </span>
+        )}
       </header>
       <div className="wrap" role="alert">
-        {form.problem && <Notice code={form.problem} onRetry={tryAgain} />}
-        {!form.problem && stats.problem && (
-          <Notice code={stats.problem.code} player={stats.problem.player.name} onRetry={tryAgain} />
-        )}
+        {problem && <Notice key={problem.code} code={problem.code} player={problem.player} onRetry={tryAgain} />}
       </div>
+      <Spoken
+        text={current && !atHome
+          ? spokenResult(spokenEuros(result.answer.predicted_value_eur, amounts.decimals), resultWord(comparison)) : ""}
+      />
       <main>
         {atHome ? (
           <div className="home wrap" tabIndex={-1} ref={keepPanel(HOME)}>
@@ -89,36 +207,20 @@ export default function App() {
             data-move={move}
             ref={keepPanel(index)}
           >
-            {index !== view ? null : index === STATS ? (
-              <StatsSlide
-                status={status}
-                options={form.options}
-                players={form.players}
-                listLoading={form.loading}
-                stats={stats}
-                count={count}
-                clash={clash}
-                onReset={() => { stats.reset(); moveFocus.current = true; }}
-                onClear={() => { stats.clear(); moveFocus.current = "search"; }}
-              />
-            ) : (
-              <EmptySlide
-                slide={slide}
-                status={stats.loading ? "loading" : status}
-                allSet={!missing.length}
-                onGoToStats={() => showAndFocus(STATS)}
-              />
-            )}
+            {index === view && drawSlide(slide, index)}
           </section>
         ))}
       </main>
       {!atHome && (
         <nav className="foot wrap" aria-label={PAGE.footer}>
           {view === STATS && (
-            <p className="need">{form.options && !stats.loading && nextStep(missing, clash)}</p>
+            <p className="need">{form.options && !stats.loading && nextStep(missing, clash, prediction)}</p>
           )}
           {view > STATS && <button className="ghost" onClick={() => showAndFocus(view - 1)}>{BUTTONS.back}</button>}
-          {view === STATS && <button className="main" aria-disabled="true">{SLIDES[STATS].next}</button>}
+          {view === STATS && <button className="main" aria-disabled={blocked} onClick={seeValue}>{SLIDES[STATS].next}</button>}
+          {view > STATS && result && SLIDES[view].next && (
+            <button className="main" onClick={() => showAndFocus(view + 1)}>{SLIDES[view].next}</button>
+          )}
         </nav>
       )}
     </>
@@ -126,9 +228,11 @@ export default function App() {
 }
 
 /** What the visitor still has to do before there can be a prediction. */
-function nextStep(missing, clash) {
+function nextStep(missing, clash, { result, waiting }) {
   if (clash) return fixFirst(clash.key);
-  return missing.length ? stillNeeded(missing) : FORM.noPrediction;
+  if (missing.length) return stillNeeded(missing);
+  if (result) return "";
+  return waiting ? FORM.workingOut : FORM.noPrediction;
 }
 
 /** Which page is open. The address ends in #stats, #value and so on, so the browser's Back button works. */
@@ -176,13 +280,14 @@ function useStats() {
       settle((before) => ({ ...before, loading: null, problem: { code, player } }));
     }
   }
-  const change = (inputs) => setStats((before) => ({ ...before, inputs }));
+  // A visitor who goes on with these stats no longer wants a player that didn't load.
+  const change = (inputs, problem = null) => setStats((before) => ({ ...before, inputs, problem }));
   const reset = () => change(stats.real);
 
   /** A new name lets go of the player, also of one that is still loading. The numbers stay. */
   function rename(name) {
     newest.current++;
-    setStats((before) => ({ ...before, player: null, real: null, name, loading: null }));
+    setStats((before) => ({ ...before, player: null, real: null, name, loading: null, problem: null }));
   }
   function clear() {
     newest.current++;

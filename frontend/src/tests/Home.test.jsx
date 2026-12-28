@@ -4,17 +4,19 @@ import { StrictMode } from "react";
 import { expect, test } from "vitest";
 import App from "../App.jsx";
 import { placeOnPitch } from "../players.js";
-import { failure, json, PLAYERS, refused, SAKA, useBackend } from "./backend.js";
+import { failure, json, noAnswer, PLAYERS, refused, SAKA, useBackend } from "./backend.js";
 
 const notice = () => document.querySelector(".wrap[role=alert]");
 const button = (name) => screen.getByRole("button", { name });
 const search = () => screen.getByRole("combobox", { name: "Find a player" });
 const chosenName = () => screen.getByRole("combobox", { name: "Find a player, optional" });
 const found = () => screen.queryAllByRole("option").map((option) => option.textContent);
+const openStats = () => userEvent.click(screen.getByRole("tab", { name: "Stats" }));
 const lit = () => document.querySelectorAll(".pitch-found circle").length;
 
+/** Predictions have their own tests, so here the backend never answers them. */
 async function openHome(answers) {
-  const backend = useBackend(answers);
+  const backend = useBackend({ "/api/predict": noAnswer, ...answers });
   render(<StrictMode><App /></StrictMode>);
   await waitFor(() => expect(search().disabled).toBe(false));
   return backend;
@@ -50,9 +52,11 @@ test("typing lists the matching players and lights them up on the pitch", async 
   expect(search().getAttribute("aria-expanded")).toBe("false");
 });
 
-test("Enter picks the only match, and the stats open", async () => {
+test("Enter picks the only match, and the value opens with all stats set", async () => {
   await openHome();
   await userEvent.type(search(), "saka{Enter}");
+  expect(document.activeElement).toBe(screen.getByRole("tabpanel", { name: "Value" }));
+  await openStats();
   expect(await screen.findByDisplayValue("Bukayo Saka")).toBeTruthy();
   expect(screen.getByText("Arsenal, winger, 24 years old. Stats from the year to June 2026.")).toBeTruthy();
   expect(screen.getAllByText("17 of 17").length).toBeGreaterThan(0);
@@ -60,14 +64,14 @@ test("Enter picks the only match, and the stats open", async () => {
     expect(screen.getByDisplayValue(value)).toBeTruthy();
   }
   for (const box of screen.getAllByRole("textbox")) expect(box.value).not.toBe("");
-  expect(screen.getByText("No prediction yet.")).toBeTruthy();
-  expect(document.activeElement).toBe(screen.getByRole("tabpanel", { name: "Stats" }));
+  expect(screen.getByText("Working out the value.")).toBeTruthy();
 });
 
 test("a click picks a player", async () => {
   await openHome();
   await userEvent.type(search(), "a");
   await userEvent.click(screen.getByRole("option", { name: /Bukayo Saka/ }));
+  await openStats();
   expect(await screen.findByDisplayValue("Bukayo Saka")).toBeTruthy();
   await screen.findAllByText("17 of 17");
 });
@@ -155,6 +159,7 @@ test("while a player loads, the page says so and shows no numbers", async () => 
   let answer;
   await openHome({ "/api/players/3": () => new Promise((resolve) => { answer = resolve; }) });
   await userEvent.type(search(), "saka{Enter}");
+  await openStats();
   expect(screen.getByText("Loading Bukayo Saka's stats")).toBeTruthy();
   expect(screen.queryByPlaceholderText("Not set")).toBeNull();
   await act(async () => answer(new Response(JSON.stringify(SAKA))));
@@ -169,6 +174,7 @@ test("only the newest choice counts", async () => {
   await userEvent.type(search(), "saka{Enter}");
   await screen.findAllByText("17 of 17");
   await act(async () => answerPalmer(new Response(JSON.stringify({ ...SAKA, id: 4, name: "Cole Palmer" }))));
+  await openStats();
   expect(chosenName().value).toBe("Bukayo Saka");
 });
 
@@ -191,9 +197,8 @@ test("with all stats set, a result slide no longer asks for stats", async () => 
   await openHome();
   await userEvent.type(search(), "saka{Enter}");
   await screen.findAllByText("17 of 17");
-  await userEvent.click(screen.getByRole("tab", { name: "Value" }));
   const slide = screen.getByRole("tabpanel", { name: "Value" });
-  expect(within(slide).getByRole("heading", { name: "No prediction yet" })).toBeTruthy();
+  expect(within(slide).getByRole("heading", { name: "Working out the value" })).toBeTruthy();
   expect(within(slide).queryByText("Pick a player, or set all 17 stats.")).toBeNull();
 });
 
@@ -281,6 +286,7 @@ test("a player that fails keeps the old stats, and Try again leads to the new on
   await userEvent.click(button("FootStatsEval"));
   await userEvent.type(search(), "palmer{Enter}");
   await screen.findByRole("button", { name: "Try again" });
+  await openStats();
   expect(chosenName().value).toBe("Bukayo Saka");
   expect(screen.getAllByText("17 of 17").length).toBeGreaterThan(0);
 
@@ -289,12 +295,11 @@ test("a player that fails keeps the old stats, and Try again leads to the new on
   backend.change({ "/api/players/4": () => new Promise((resolve) => { answer = resolve; }) });
   await userEvent.click(button("Try again"));
   expect(notice().textContent).toBe("");
-  expect(screen.getByText("Loading Cole Palmer's stats")).toBeTruthy();
-  expect(document.activeElement).toBe(screen.getByRole("tabpanel", { name: "Stats" }));
-  await userEvent.click(screen.getByRole("tab", { name: "Value" }));
+  expect(document.activeElement).toBe(screen.getByRole("tabpanel", { name: "Value" }));
   expect(screen.queryByText("No prediction yet")).toBeNull();
+  await openStats();
+  expect(screen.getByText("Loading Cole Palmer's stats")).toBeTruthy();
   await act(async () => answer(new Response(JSON.stringify({ ...SAKA, id: 4, name: "Cole Palmer" }))));
-  await userEvent.click(screen.getByRole("tab", { name: "Stats" }));
   expect(chosenName().value).toBe("Cole Palmer");
 });
 
@@ -302,6 +307,7 @@ test("after Try again on the Stats slide, the arrow keys still stay on the tabs"
   const backend = await openHome({ "/api/players/3": failure(500, "server_error", "Broken.") });
   await userEvent.type(search(), "saka{Enter}");
   await screen.findByRole("button", { name: "Try again" });
+  await openStats();
   backend.change({ "/api/players/3": json(SAKA) });
   await userEvent.click(button("Try again"));
   expect(document.activeElement).toBe(screen.getByRole("tabpanel", { name: "Stats" }));

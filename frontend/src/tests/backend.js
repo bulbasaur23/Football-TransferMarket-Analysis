@@ -23,13 +23,47 @@ export const SAKA = {
 
 export const json = (body, status = 200) => () => Promise.resolve(new Response(JSON.stringify(body), { status }));
 export const failure = (status, code, message, fields = {}) => json({ error: { code, message, fields } }, status);
+export const noAnswer = () => new Promise(() => {});
 export const refused = () => Promise.reject(new TypeError("Failed to fetch"));
 // What Vite answers when nothing runs at the backend's address
 export const nothingThere = () => Promise.resolve(new Response("", { status: 502 }));
 
+/** A prediction in the backend's shape. The numbers of the similar players are invented. */
+export const PREDICTION = {
+  predicted_value_eur: 134303881,
+  fair_range_eur: { low: 113449841, high: 153584171 },
+  comparison: {
+    status: "labelled", label: "undervalued", recorded_value_eur: 110000000, recorded_date: "2026-06-03",
+    gap_eur: -24303881, gap_percent: -18.1,
+  },
+  group: { size: 255, description: "More shots on target and shots than the average winger", near_edge: false },
+  similar_players: [
+    ["Cole Palmer", 4, "Chelsea", 24, "premier_league", 90000000, 0.8], ["Bernardo Silva", 2, "Manchester City", 31, "premier_league", 27000000, 1.1],
+    ["Silvan Widmer", 5, "Mainz 05", 33, "bundesliga", 900000, 1.3], ["Test Winger", 11, "Lens", 22, "ligue_1", 8000000, 1.4],
+    ["Other Winger", 12, "Getafe", 28, "la_liga", 5000000, 1.5],
+  ].map(([name, id, club, age, league, eur, distance]) => ({
+    id, name, clubs: [club], age, league, distance, recorded_value: { eur, date: "2026-05-29" }, stats: [],
+  })),
+  style_profile: { pool_size: 417, stats: [] }, drivers: [], warnings: [],
+};
+export const withStatus = (status, changes = {}) => ({ ...PREDICTION, comparison: { status }, ...changes });
+export const questions = (fetch) =>
+  fetch.mock.calls.filter(([address]) => address === "/api/predict").map(([, request]) => JSON.parse(request.body));
+
+/** Like the real backend: only real stats of a known player get a label. */
+function answerPrediction(request) {
+  const { player_id, player_name, inputs } = JSON.parse(request.body);
+  if (!player_id) return json(withStatus(player_name?.trim() ? "unknown_name" : "no_name"))();
+  const real = Object.keys(SAKA.inputs).every((key) => inputs[key] === SAKA.inputs[key]);
+  return json(real ? PREDICTION : withStatus("hypothetical", { predicted_value_eur: 141800000 }))();
+}
+
 export function useBackend(answers = {}) {
-  const all = { "/api/options": json(options), "/api/players": json(PLAYERS), "/api/players/3": json(SAKA), ...answers };
-  const fetch = vi.fn((address) => all[address]());
+  const all = {
+    "/api/options": json(options), "/api/players": json(PLAYERS), "/api/players/3": json(SAKA),
+    "/api/predict": answerPrediction, ...answers,
+  };
+  const fetch = vi.fn((address, request) => all[address](request));
   vi.stubGlobal("fetch", fetch);
   return Object.assign(fetch, { change: (changes) => Object.assign(all, changes) });
 }

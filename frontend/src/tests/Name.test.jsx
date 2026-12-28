@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { expect, test } from "vitest";
 import App from "../App.jsx";
-import { failure, json, refused, SAKA, useBackend } from "./backend.js";
+import { failure, json, noAnswer, refused, SAKA, useBackend } from "./backend.js";
 
 const button = (name) => screen.getByRole("button", { name });
 const noButton = (name) => expect(screen.queryByRole("button", { name })).toBeNull();
@@ -16,8 +16,10 @@ const count = (text) => waitFor(() => expect(screen.getAllByText(text).length).t
 const ABOUT_SAKA = "Arsenal, winger, 24 years old. Stats from the year to June 2026.";
 const PALMER = { ...SAKA, id: 4, name: "Cole Palmer", clubs: ["Chelsea"], inputs: { ...SAKA.inputs, goals_per_90: 0.4 } };
 
+const playerRequests = (backend) => backend.mock.calls.filter(([address]) => address.startsWith("/api/players/")).length;
+
 async function openStats(answers) {
-  const backend = useBackend({ "/api/players/4": json(PALMER), ...answers });
+  const backend = useBackend({ "/api/players/4": json(PALMER), "/api/predict": noAnswer, ...answers });
   render(<StrictMode><App /></StrictMode>);
   await userEvent.click(button("Set the stats yourself"));
   await waitFor(() => expect(name().disabled).toBe(false));
@@ -64,6 +66,7 @@ test("a player picked on the opening page stands in the box", async () => {
   const search = screen.getByRole("combobox", { name: "Find a player" });
   await waitFor(() => expect(search.disabled).toBe(false));
   await userEvent.type(search, "saka{Enter}");
+  await userEvent.click(screen.getByRole("tab", { name: "Stats" }));
   await count("17 of 17");
   expect(name().value).toBe("Bukayo Saka");
 });
@@ -102,6 +105,7 @@ test("while another player loads, the line says so and Reset is away", async () 
   await write("Goals", "0.5");
   await userEvent.click(button("FootStatsEval"));
   await userEvent.type(screen.getByRole("combobox", { name: "Find a player" }), "palmer{Enter}");
+  await userEvent.click(screen.getByRole("tab", { name: "Stats" }));
   expect(line()).toBe("Loading Cole Palmer's stats");
   expect(name().value).toBe("Cole Palmer");
   noButton("Reset");
@@ -125,7 +129,7 @@ test("the first letter of a new search already opens the list", async () => {
 test("a chosen player isn't searched again, so no key brings back the real stats by accident", async () => {
   const backend = await pickSaka();
   await write("Goals", "0.5");
-  const requests = backend.mock.calls.length;
+  const requests = playerRequests(backend);
   await userEvent.click(name());
   expect(names()).toEqual([]);
   await userEvent.keyboard("{ArrowDown}{Enter}{ArrowUp}{Enter}{Escape}{Escape}");
@@ -134,7 +138,7 @@ test("a chosen player isn't searched again, so no key brings back the real stats
   expect(names()).toEqual([]);
   expect(box("Goals").value).toBe("0.50");
   expect(line()).toBe("Goals: 0.50, really 0.28");
-  expect(backend.mock.calls).toHaveLength(requests);
+  expect(playerRequests(backend)).toBe(requests);
 });
 
 test("changing the name lets go of the player, but the numbers stay", async () => {
@@ -175,7 +179,7 @@ test("Reset brings back the real stats", async () => {
   const backend = await pickSaka();
   await write("Goals", "1.5");
   await write("Age", "30");
-  const requests = backend.mock.calls.length;
+  const requests = playerRequests(backend);
   await userEvent.click(button("Reset"));
   expect(box("Goals").value).toBe("0.28");
   expect(box("Age").value).toBe("24");
@@ -184,7 +188,7 @@ test("Reset brings back the real stats", async () => {
   expect(document.querySelector(".message").textContent).toBe("");
   noButton("Reset");
   expect(document.activeElement).toBe(screen.getByRole("tabpanel", { name: "Stats" })); // the button is gone
-  expect(backend.mock.calls).toHaveLength(requests); // the page still knows them
+  expect(playerRequests(backend)).toBe(requests); // the page still knows them
 });
 
 test("Clear empties the whole form", async () => {

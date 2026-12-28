@@ -58,7 +58,7 @@ In the first two charts, whiskey is this player or the prediction, and cream is 
 | Tabs | At the top | At the bottom, always in view |
 | Stats | Three columns | One column |
 | Value and Similar | Two columns | One column |
-| Prediction on the Stats slide | Large, top right | In the top bar |
+| Prediction on the Stats slide | Large, top right | In the top bar. The small tag stands above the amount, so the bar keeps its height |
 
 - The limit is in `em`, so a laptop with very large text gets the phone layout.
 - The content is at most 1,260 px wide.
@@ -195,7 +195,7 @@ Every label has "Not a buying tip" under it. It explains that the prediction res
 | First prediction fails | "No prediction yet" with the reason, such as "The server had a problem." or "Fix the minutes first." |
 | Stats missing, on another slide | Says what will be there, how many stats are missing, and a button back to Stats |
 | Backend isn't running at the start | "The backend isn't running. Start it in the project folder, then try again." with the command, a copy button and Try again |
-| Backend stops later | "The backend stopped answering. Your stats are safe." The old number stays faded and says "Not updated" |
+| Backend stops later | "The backend stopped answering. Your stats are safe." The old number stays faded and says "Not updated". The notice stays until an answer arrives, so the page doesn't jump with every change |
 | Player list didn't load | "The player list didn't load. You can still set the stats yourself." |
 | One player didn't load | "Cole Palmer's stats didn't load. Your own stats haven't changed." |
 | Server error | "Something went wrong on the server. Your stats are safe. Please try again." |

@@ -44,6 +44,21 @@
   text-align: end;
 }
 
+.mini small {
+  padding: 0.0625rem 0.4375rem;
+  border: 1.5px solid var(--edge);
+  border-radius: 5px;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.mini .made-up {
+  border-color: var(--whiskey);
+  border-style: dashed;
+}
+
 .tabs {
   display: flex;
   gap: 0.5rem;
@@ -199,5 +214,19 @@ main {
 
   .need {
     flex: 1 0 100%;
+  }
+}
+
+/* On a phone, the tag stands above the amount. Next to it, it would push the page down. */
+@media (max-width: 27em) {
+  .mini {
+    display: grid;
+    justify-items: end;
+    font-size: 1.1875rem;
+    line-height: 1.15;
+  }
+
+  .mini small {
+    padding-block: 0;
   }
 }
