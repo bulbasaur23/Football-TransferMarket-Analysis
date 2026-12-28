@@ -239,6 +239,7 @@ export const YEAR_CHART = {
   owner: (player) => (player ? `${player}, predicted value` : "Predicted value"),
   asExpected: "The model expects about the same as in mid-season.",
   expects: (gap, direction) => `The model expects ${gap} ${direction > 0 ? "more" : "less"} than in mid-season.`,
+  fromTo: (low, high) => `${low} to ${high}`,
   range: (low, high) => `Usual range, ${low} to ${high}. About two in three players fall inside.`,
 };
 
@@ -289,6 +290,8 @@ export const WHY = {
     "League is compared with the middle of the five leagues. " +
     "The parts affect each other, so the bars do not add up to the prediction.",
   tooSmall: (amount) => `under ${amount}`,
+  nothing: "Nothing moves this prediction",
+  allTypical: (position) => `Each part counts the same as that of a typical ${POSITIONS[position].one}.`,
   title: (part) => `${PARTS[part].name} ${PARTS[part].many ? "move" : "moves"} this prediction most`,
   /** "player" is null for stats that are nobody's. "effect" is above 0 when the part adds value. */
   summary(player, part, effect, amount, position) {

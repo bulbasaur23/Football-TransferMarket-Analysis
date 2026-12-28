@@ -18,7 +18,7 @@ export default function EmptySlide({ slide, busy, failed, reason, onGoToStats })
       <h1>{failed ? EMPTY.noPrediction : slide.emptyTitle}</h1>
       <p className="say">{failed ?? slide.emptyText}</p>
       {!failed && reason && <p className="quiet">{reason}</p>}
-      {onGoToStats && <button className="main" onClick={onGoToStats}>{BUTTONS.toStats}</button>}
+      <button className="main" onClick={onGoToStats}>{BUTTONS.toStats}</button>
     </div>
   );
 }

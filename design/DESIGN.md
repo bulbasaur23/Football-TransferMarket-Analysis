@@ -97,7 +97,7 @@ All three have a short summary above them and a table that can be opened.
 
 1. **Value over the year** (Value). A cream line from last year to mid-season to the recorded value. The prediction is a whiskey mark, and the usual range is a box around it. Without a label there is no recorded value, no point, no gap and no empty space for one.
 2. **Side by side** (Similar). Two bars for each of the eight stats: whiskey for this player, cream outline for the other one. Ranks go from 0 to 100 within the position, for 2025/26. Players with the same number count as half below, half above. The example under the title uses the first stat that is above 0, because nobody is behind a player with 0 goals.
-3. **What moved the prediction** (Why). Seven bars, longest first. Down is a cream outline on the left, up is whiskey on the right. "Typical" means the seasons 2017/18 to 2024/25. League is compared with the middle of the five leagues.
+3. **What moved the prediction** (Why). Seven bars, longest first. Down is a cream outline on the left, up is whiskey on the right. "Typical" means the seasons 2017/18 to 2024/25. League is compared with the middle of the five leagues. If no part changes anything, the title says so and names no part.
 
 **Amounts in the first chart.** Each amount next to a dot goes where no line and no other text is in the way: above the dot, otherwise below it or beside it. The chart is drawn again only when the width changes. Opened tables stay open, separately for each slide.
 

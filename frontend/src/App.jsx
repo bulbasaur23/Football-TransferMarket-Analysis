@@ -8,18 +8,21 @@ import Spoken from "./components/Spoken.jsx";
 import StatsSlide from "./components/StatsSlide.jsx";
 import Tabs from "./components/Tabs.jsx";
 import ValueSlide, { amountsOf, resultTitle, resultWord } from "./components/ValueSlide.jsx";
+import WhySlide from "./components/WhySlide.jsx";
 import { spokenEuros } from "./format.js";
 import { describeInputs, firstClash } from "./inputs.js";
 import { findPlayers } from "./players.js";
 import { refusedInput, usePrediction } from "./prediction.js";
 import {
-  ALL_INPUTS, BUTTONS, EMPTY, fixFirst, FORM, missingCount, PAGE, setCount, SITE_NAME, SLIDES, spokenResult, stillNeeded,
+  ALL_INPUTS, BUTTONS, EMPTY, fixFirst, FORM, missingCount, PAGE, setCount, SIMILAR as SIMILAR_TEXT, SITE_NAME,
+  SLIDES, spokenResult, stillNeeded,
 } from "./text.js";
 
 const HOME = -1; // the opening page. The slides are 0 to 3.
 const STATS = 0;
 const VALUE = 1;
 const SIMILAR = 2;
+const WHY = 3;
 
 export default function App() {
   const form = useFormData();
@@ -97,11 +100,15 @@ export default function App() {
   }
 
   // The number that is always in view: the predicted value, or how many stats are set
-  const amounts = result && amountsOf(result.answer, current);
+  const amounts = result && amountsOf(result.answer, result.question.inputs, current);
   const comparison = result?.answer.comparison;
   let number = { title: PAGE.statsSet, text: setCount(ALL_INPUTS.length - missing.length) };
   if (result) number = { title: current ? resultTitle(comparison) : old.word, text: amounts.value, old: !current };
   else if (pageLoading || stats.loading) number = { title: "", text: PAGE.loading };
+
+  // A player's name stands next to stats only if they are this player's real ones
+  const isReal = ["labelled", "no_recorded_value"].includes(comparison?.status);
+  const realPlayer = isReal ? result.player.name : null;
 
   const typedName = stats.player ? "" : stats.name.trim();
   const listed = findPlayers(form.players, typedName).length > 0;
@@ -126,6 +133,7 @@ export default function App() {
       return (
         <ValueSlide
           answer={result.answer}
+          inputs={result.question.inputs}
           current={current}
           old={old}
           owner={result.player?.name ?? (listed ? null : typedName || null)}
@@ -141,10 +149,17 @@ export default function App() {
           answer={result.answer}
           current={current}
           leagues={Object.fromEntries(form.options.league.choices.map(({ value, label }) => [value, label]))}
+          me={realPlayer ?? SIMILAR_TEXT.yourStats}
+          position={result.question.inputs.position}
           picked={picked}
           onPick={(place) => setPick({ answer: result.answer, index: place })}
           onUse={(player) => { stats.load(player); showAndFocus(STATS); }}
         />
+      );
+    }
+    if (result && index === WHY) {
+      return (
+        <WhySlide answer={result.answer} current={current} player={realPlayer} position={result.question.inputs.position} />
       );
     }
     let reason = missing.length === ALL_INPUTS.length ? EMPTY.nothingSet : missingCount(missing.length);
@@ -152,10 +167,10 @@ export default function App() {
     return (
       <EmptySlide
         slide={slide}
-        busy={pageLoading || stats.loading ? PAGE.loading : prediction.waiting && !result ? EMPTY.workingOut : null}
-        failed={result ? null : whyNot}
+        busy={pageLoading || stats.loading ? PAGE.loading : prediction.waiting ? EMPTY.workingOut : null}
+        failed={whyNot}
         reason={complete ? null : reason}
-        onGoToStats={result ? null : () => showAndFocus(STATS)}
+        onGoToStats={() => showAndFocus(STATS)}
       />
     );
   }

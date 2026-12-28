@@ -28,6 +28,9 @@ export const refused = () => Promise.reject(new TypeError("Failed to fetch"));
 // What Vite answers when nothing runs at the backend's address
 export const nothingThere = () => Promise.resolve(new Response("", { status: 502 }));
 
+const STYLE = ["goals", "assists", "shots", "shots_on_target", "crosses", "fouls_won", "interceptions", "tackles_won"].map((stat) => `${stat}_per_90`);
+const ranks = (percentiles, values) => STYLE.map((key, index) => ({ key, value: values[index], percentile: percentiles[index] }));
+
 /** A prediction in the backend's shape. The numbers of the similar players are invented. */
 export const PREDICTION = {
   predicted_value_eur: 134303881,
@@ -42,9 +45,15 @@ export const PREDICTION = {
     ["Silvan Widmer", 5, "Mainz 05", 33, "bundesliga", 900000, 1.3], ["Test Winger", 11, "Lens", 22, "ligue_1", 8000000, 1.4],
     ["Other Winger", 12, "Getafe", 28, "la_liga", 5000000, 1.5],
   ].map(([name, id, club, age, league, eur, distance]) => ({
-    id, name, clubs: [club], age, league, distance, recorded_value: { eur, date: "2026-05-29" }, stats: [],
+    id, name, clubs: [club], age, league, distance, recorded_value: { eur, date: "2026-05-29" },
+    stats: ranks([79, 60, 90, 74, 86, id, 83, 20], [0.29, 0.18, 2.74, 0.82, 5.41, 1.57, 0.87, 0.58]),
   })),
-  style_profile: { pool_size: 417, stats: [] }, drivers: [], warnings: [],
+  style_profile: { pool_size: 417, stats: ranks([77, 71, 92, 91, 82, 88, 62, 39], [0.28, 0.2, 2.88, 1.09, 4.94, 2.19, 0.65, 0.77]) },
+  drivers: [
+    ["age", 5502725], ["league", -705334], ["earlier_values", 111107794], ["team_points", 14105395],
+    ["playing_time", 6630743], ["attacking", 5895510], ["defending", 0],
+  ].map(([key, effect_eur]) => ({ key, typical_prediction_eur: 134303881 - effect_eur, effect_eur })),
+  warnings: [],
 };
 export const withStatus = (status, changes = {}) => ({ ...PREDICTION, comparison: { status }, ...changes });
 export const questions = (fetch) =>

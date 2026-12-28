@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { date, enoughDecimals, euros, joinWords, lowerFirst, spokenEuros, writeValue } from "../format.js";
+import { date, enoughDecimals, euros, joinWords, lowerFirst, spokenEuros, writeEffect, writeValue } from "../format.js";
 import options from "./options.json";
 
 test.each([
@@ -37,4 +37,11 @@ test("inputs are written in their own way", () => {
   expect(writeValue(input("minutes"), 2210)).toBe("2,210");
   expect(writeValue(input("goals_per_90"), 0.2)).toBe("0.20");
   expect(writeValue(input("league"), "premier_league")).toBe("Premier League");
+});
+
+test.each([
+  [111107794, true, "+€111.1m"], [-705334, true, "−€0.7m"], [0, true, "€0"], [40000, true, "under €0.1m"], [-49999, true, "under €0.1m"],
+  [2e6, true, "+€2m"], [54321, false, "+€54k"], [-1200, false, "−€1k"], [300, false, "under €1k"],
+])("an effect of %i is written as %s, %s", (effect, inMillions, text) => {
+  expect(writeEffect(effect, inMillions)).toBe(text);
 });

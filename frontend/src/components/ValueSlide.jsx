@@ -1,40 +1,55 @@
 import { date, enoughDecimals, euros } from "../format.js";
 import { FORM, VERDICT, YEAR_CHART } from "../text.js";
 import More from "./More.jsx";
+import YearChart from "./YearChart.jsx";
 
-/** The amounts that stand on the Value slide, and with how many decimals they are written. */
-export function amountsOf(answer, current) {
+/**
+ * The predicted value as text, with how many decimals the Value slide needs so that different amounts look different.
+ * "inputs" are the stats that the answer was made for.
+ */
+export function amountsOf(answer, inputs, current) {
   const { predicted_value_eur: value, fair_range_eur: { low, high }, comparison } = answer;
   const recorded = current && comparison.status === "labelled" ? comparison.recorded_value_eur : null;
-  const decimals = enoughDecimals([value, low, high, ...(recorded === null ? [] : [recorded])]);
-  return { decimals, value: euros(value, decimals), low: euros(low, decimals), high: euros(high, decimals) };
+  const earlier = [inputs.previous_value_eur, inputs.mid_season_value_eur];
+  const decimals = enoughDecimals([value, low, high, ...earlier, ...(recorded === null ? [] : [recorded])]);
+  return { decimals, value: euros(value, decimals) };
 }
 
 /**
  * The predicted value and what there is to say about it. "current" is false for an old answer: then there is no
  * label, and "old" says why. "owner" is a name or null, "listed" is true if a typed name is in our list.
  */
-export default function ValueSlide({ answer, current, old, owner, name, listed, onReset }) {
-  const { value, low, high, decimals } = amountsOf(answer, current);
+export default function ValueSlide({ answer, inputs, current, old, owner, name, listed, onReset }) {
+  const { value, decimals } = amountsOf(answer, inputs, current);
+  const { comparison, predicted_value_eur: predicted, fair_range_eur: { low, high } } = answer;
+  const labelled = current && comparison.status === "labelled";
   const lessCertain = answer.warnings.filter((warning) => warning.code !== "nobody_similar");
   return (
     <div className="value">
-      <h1>
-        {YEAR_CHART.owner(owner)} <span className={current ? "amount" : "amount old"} style={{ "--letters": value.length }}>{value}</span>
-      </h1>
-      {current
-        ? <Verdict comparison={answer.comparison} predicted={answer.predicted_value_eur} {...{ decimals, owner, name, listed, onReset }} />
-        : <NoLabel title={old.word}>{old.reason}</NoLabel>}
-      {current && lessCertain.length > 0 && (
-        <More id="certain" title={VERDICT.lessCertain}>{lessCertain.map((warning) => warning.message).join(" ")}</More>
-      )}
-      <p className={current ? "range" : "range old"}>{YEAR_CHART.range(low, high)}</p>
+      <div>
+        <h1>
+          {YEAR_CHART.owner(owner)} <span className={current ? "amount" : "amount old"} style={{ "--letters": value.length }}>{value}</span>
+        </h1>
+        {current
+          ? <Verdict {...{ comparison, decimals, owner, name, listed, onReset }} />
+          : <NoLabel title={old.word}>{old.reason}</NoLabel>}
+        {current && lessCertain.length > 0 && (
+          <More id="certain" title={VERDICT.lessCertain}>{lessCertain.map((warning) => warning.message).join(" ")}</More>
+        )}
+      </div>
+      <YearChart
+        lastYear={inputs.previous_value_eur}
+        midSeason={inputs.mid_season_value_eur}
+        recorded={labelled ? { eur: comparison.recorded_value_eur, date: comparison.recorded_date } : null}
+        old={!current}
+        {...{ predicted, low, high, decimals }}
+      />
     </div>
   );
 }
 
 /** The label, or why there is none. */
-function Verdict({ comparison, predicted, decimals, owner, name, listed, onReset }) {
+function Verdict({ comparison, decimals, owner, name, listed, onReset }) {
   switch (comparison.status) {
     case "labelled": {
       const { label, recorded_value_eur: recorded, recorded_date: day, gap_eur: gap } = comparison;

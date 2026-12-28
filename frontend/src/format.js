@@ -1,4 +1,5 @@
 // Amounts, dates and lists as text
+import { WHY } from "./text.js";
 
 /** Write an amount in a short way: €134.3m or €933k. */
 export function euros(amount, decimals = 1) {
@@ -17,6 +18,14 @@ export function enoughDecimals(amounts) {
 export function spokenEuros(amount, decimals = 1) {
   const thousands = Math.round(amount / 1e3);
   return thousands < 1000 ? `${thousands} thousand euros` : `${round(amount / 1e6, decimals)} million euros`;
+}
+
+/** Write what a part adds or takes off: +€5.5m or −€0.7m. All parts of a chart use the same unit. */
+export function writeEffect(effect, inMillions) {
+  const [size, unit, smallest] = inMillions ? [1e6, "m", 0.1] : [1e3, "k", 1];
+  const amount = round(Math.abs(effect) / size, inMillions ? 1 : 0);
+  if (effect === 0) return "€0";
+  return amount === 0 ? WHY.tooSmall(`€${smallest}${unit}`) : `${effect > 0 ? "+" : "−"}€${amount}${unit}`;
 }
 
 /** Turn 2026-06-03 into 3 June 2026. */

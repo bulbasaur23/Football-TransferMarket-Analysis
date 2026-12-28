@@ -8,7 +8,7 @@ const PAUSE = 200; // milliseconds without a change before the backend is asked,
 /**
  * The prediction for the stats on the page. "complete": all inputs are set. "ready": they also fit together.
  * In the answer:
- * - "result" is the last { answer, player }, also an old one, or null
+ * - "result" is the last { question, answer, player }, also an old one, or null
  * - "current" is true only if it was made for exactly these stats and this player. Only then there may be a label.
  * - "waiting" is true while an answer is on its way
  * - "error" is why there is no answer to this question
