@@ -1,5 +1,7 @@
 // A stand-in for the backend: answers each address with what the test wants.
+import { fireEvent, screen } from "@testing-library/react";
 import { vi } from "vitest";
+import { GROUPS, INPUT_NAMES } from "../text.js";
 import options from "./options.json";
 
 const player = (id, name, search_name, club, birth_year, position) =>
@@ -75,4 +77,13 @@ export function useBackend(answers = {}) {
   const fetch = vi.fn((address, request) => all[address](request));
   vi.stubGlobal("fetch", fetch);
   return Object.assign(fetch, { change: (changes) => Object.assign(all, changes) });
+}
+
+/** Find the control of an input. The Stats slide shows one group at a time, so its group may have to be opened. */
+export function inForm(role, name) {
+  if (!screen.queryByRole(role, { name })) {
+    const group = GROUPS.find(({ inputs }) => inputs.some((key) => INPUT_NAMES[key] === name));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${group.title}`) }));
+  }
+  return screen.getByRole(role, { name });
 }

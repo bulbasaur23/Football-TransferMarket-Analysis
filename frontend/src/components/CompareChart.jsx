@@ -1,8 +1,12 @@
 import { INPUT_NAMES, rankExample, SIMILAR } from "../text.js";
 import DataTable from "./DataTable.jsx";
 
-/** Eight pairs of bars: the ranks of "mine" next to the ranks of a similar player. Both are lists of { key, value, percentile }. */
-export default function CompareChart({ name, mine, player, position }) {
+/**
+ * Eight stats with two bars each, which grow from the name in the middle: the ranks of "mine" to the left, those of a
+ * similar player to the right. Both are lists of { key, value, percentile }. "children" stand below, before the table.
+ * "about" is the first text above the table.
+ */
+export default function CompareChart({ name, mine, player, position, about, children }) {
   const pairs = mine.map((stat) => ({ ...stat, other: player.stats.find(({ key }) => key === stat.key) }));
 
   const gap = ({ percentile, other }) => Math.abs(percentile - other.percentile);
@@ -11,38 +15,35 @@ export default function CompareChart({ name, mine, player, position }) {
   const example = pairs.find(({ value }) => value > 0); // nobody is behind a player with 0 goals
 
   return (
-    <div>
+    <>
+      <div className="compare" aria-hidden="true">
+        {pairs.map(({ key, percentile, other }) => (
+          <div className="pair" key={key}>
+            <b>{percentile}</b>
+            <i style={{ "--rank": percentile / 100 }} />
+            <span>{INPUT_NAMES[key].replace("Interceptions", "Inter\u00adcep\u00adtions") /* where the word may break */}</span>
+            <i className="other" style={{ "--rank": other.percentile / 100 }} />
+            <b className="other">{other.percentile}</b>
+          </div>
+        ))}
+      </div>
       <p className="sum">
         {gap(most) < gap(least) && `${SIMILAR.alike(most.key, least.key)} `}
         {example && `${rankExample(example.key, example.percentile, position)} `}
         {SIMILAR.moreIsNotBetter}
       </p>
-      <p className="key"><span>{name}</span> <span className="other">{player.name}</span></p>
-      <div className="compare" aria-hidden="true">
-        {pairs.map(({ key, percentile, other }) => (
-          <div key={key}>
-            <div className="pair">
-              <Bar rank={percentile} />
-              <Bar rank={other.percentile} className="other" />
-            </div>
-            {INPUT_NAMES[key].replace("Interceptions", "Inter\u00adcep\u00adtions") /* where the word may break */}
-          </div>
-        ))}
-      </div>
+      {children}
       <DataTable
         id="similar"
-        about={SIMILAR.ranks(position)}
+        title={SIMILAR.howRanksWork}
+        about={`${SIMILAR.ranks(position)} ${about}`}
         head={[SIMILAR.stat, name, player.name]}
         rows={pairs.map(({ key, percentile, value, other }) => [
           INPUT_NAMES[key], withNumber(percentile, value), withNumber(other.percentile, other.value),
         ])}
       />
-    </div>
+    </>
   );
 }
 
 const withNumber = (rank, value) => `${rank} (${value.toFixed(2)})`;
-
-function Bar({ rank, className }) {
-  return <div className={className}><b>{rank}</b><i style={{ "--rank": rank / 100 }} /></div>;
-}

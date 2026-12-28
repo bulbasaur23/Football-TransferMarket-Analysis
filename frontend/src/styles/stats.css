@@ -36,45 +36,84 @@
   white-space: nowrap;
 }
 
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 3.5rem;
-}
-
 .stats-top .quiet {
   min-height: calc(var(--lines) * 1lh); /* the form stays in place when the line gets longer or shorter */
   margin-block-start: 0.125rem;
   line-height: 1.2;
 }
 
-.stats h2 {
-  margin-block-end: 0.5rem;
-  padding-block-end: 0.625rem;
-  border-block-end: 1px solid var(--track);
-  font-size: 1.3125rem;
+/* The four groups on the left, the inputs of the open one on the right */
+.stats {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: 1.25rem 4.5rem;
+  margin-block-start: 1.25rem;
+}
+
+.groups {
+  display: grid;
+  align-content: start;
+}
+
+.groups button {
+  padding: 0.75rem 0 0.75rem 1.25rem;
+  border: 0;
+  border-inline-start: 4px solid var(--track);
+  background: none;
+  color: var(--quiet);
+  line-height: 1.25;
+  text-align: start;
+}
+
+.groups [aria-pressed="false"]:hover {
+  border-color: var(--edge);
+}
+
+.groups [aria-pressed="true"] {
+  border-color: var(--whiskey);
+  color: var(--ink);
+}
+
+.groups b {
+  display: block;
+  font-size: 1.5rem;
+}
+
+.groups small {
+  color: var(--quiet);
+  font-size: 1.0625rem;
+}
+
+.groups .wrong {
+  color: var(--error);
+}
+
+.fields {
+  --row: 5rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 3.5rem;
+  align-content: start;
+  min-height: calc(3 * var(--row) + 2 * 1.25rem); /* the largest group, so the page stays in place when another one opens */
 }
 
 /* One input: name and number above, slider or list below, then its texts */
 .field {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, auto);
-  grid-template-rows: 1.5625rem 1.375rem;
+  grid-template-rows: 2.75rem 2rem;
   align-items: center;
   align-content: start;
-  min-height: 3.375rem;
+  min-height: var(--row);
   color: var(--quiet);
-  font-size: 1.125rem;
+  font-size: 1.25rem;
 }
 
 .field > label,
 .field > span {
   hyphens: auto; /* very large text can need more room than a phone has */
   overflow-wrap: anywhere;
-}
-
-.field:has(> select) {
-  grid-template-rows: 1.4375rem 1.8125rem;
 }
 
 .field > .slider,
@@ -84,9 +123,9 @@
 }
 
 .box {
-  width: 7.375rem; /* room for €134.567m */
+  width: 6.25rem;
   max-width: 45vw;
-  height: 1.5625rem;
+  height: 2.5rem;
   padding: 0;
   border: 0;
   border-block-end: 1.5px solid var(--track-edge);
@@ -94,9 +133,14 @@
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 1.25rem;
+  font-size: 2rem;
   font-weight: var(--bold);
+  letter-spacing: -0.01em;
   text-align: end;
+}
+
+.money .box {
+  width: 11.25rem; /* room for €134.567m */
 }
 
 .box:hover {
@@ -116,8 +160,8 @@
 
 .field select {
   width: 100%;
-  height: 1.8125rem;
-  padding: 0 1.75rem 0.125rem 0;
+  height: 2.25rem;
+  padding: 0 1.75rem 0.25rem 0;
   border: 0;
   border-block-end: 2px solid var(--track-edge);
   border-radius: 0;
@@ -127,7 +171,7 @@
     linear-gradient(-45deg, transparent 50%, var(--whiskey) 50%) right 0 center / 8px 8px no-repeat;
   color: var(--ink);
   font: inherit;
-  font-size: 1.25rem;
+  font-size: 1.375rem;
   font-weight: var(--bold);
   text-overflow: ellipsis;
   cursor: pointer;
@@ -169,11 +213,11 @@
 
 /* The slider. The middle of the handle moves from half a handle after the start to half a handle before the end. */
 .slider {
-  --handle: 1.25rem;
+  --handle: 1.5rem;
   --room: calc(100% - var(--handle));
   --start: calc(var(--handle) / 2);
   position: relative;
-  height: 1.375rem;
+  height: 2rem;
   forced-color-adjust: none; /* the slider is only drawn with backgrounds, which high contrast mode would remove */
 }
 
@@ -187,7 +231,7 @@
 
 .slider .rail {
   inset-inline: 0;
-  height: 8px;
+  height: 10px;
   background: var(--track);
   box-shadow: inset 0 0 0 1px var(--track-edge);
 }
@@ -195,7 +239,7 @@
 .slider .fill {
   inset-inline-start: 0;
   width: calc(var(--at) * var(--room) + var(--start));
-  height: 8px;
+  height: 10px;
   background: var(--whiskey);
 }
 
@@ -210,14 +254,14 @@
 .slider .typical {
   inset-inline-start: calc(var(--low) * var(--room) + var(--start));
   width: calc((var(--high) - var(--low)) * var(--room));
-  height: 2px;
+  height: 3px;
   background: var(--ink);
 }
 
 .slider .real {
   inset-inline-start: calc(var(--real) * var(--room) + var(--start) - 1.5px);
   width: 3px;
-  height: 1.125rem;
+  height: 1.375rem;
   background: var(--ink);
 }
 
@@ -283,14 +327,11 @@
   background: var(--bg);
 }
 
-/* Texts about one input. On a laptop they share the line under the form, on a phone they stand under the input. */
-.stats {
-  position: relative;
-}
-
+/* Texts about one input. On a laptop they share the lines under the form, on a phone they stand under the input. */
 .help {
   display: none;
-  max-width: calc(100% - 21rem);
+  max-width: calc(100% - 22rem);
+  font-size: 1.125rem;
 }
 
 .field-message {
@@ -299,7 +340,8 @@
 
 .under {
   display: flex;
-  min-height: 1.625rem;
+  min-height: 3.25rem; /* a text can need two lines, and the form must not move */
+  margin-block-start: 0.75rem;
   font-size: 1.125rem;
 }
 
@@ -339,7 +381,15 @@
 }
 
 @media (min-width: 60.01em) {
-  .stats:not(:has(.field:hover)) .field:focus-within .help,
+  .fields h2 {
+    position: absolute; /* the button of the group already says it */
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .fields:not(:has(.field:hover)) .field:focus-within .help,
   .field:hover .help {
     display: block;
     position: absolute;
@@ -348,27 +398,39 @@
   }
 
   /* A message is more important than a help text. */
-  .stats:has(+ .under :is(.clash, .message):not(:empty)) .help {
+  .fields:has(+ .under :is(.clash, .message):not(:empty)) .help {
     visibility: hidden;
   }
 }
 
 @media (min-width: 60.01em) and (max-width: 75em) {
   .under {
-    min-height: 3.25rem; /* a message can need two lines here, and the form must not move */
+    min-height: 4.875rem; /* three lines */
   }
 
   .stats {
-    column-gap: 1.875rem;
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+    column-gap: 2.25rem;
+  }
+
+  .fields {
+    column-gap: 2.25rem;
+  }
+
+  .field {
+    font-size: 1.125rem;
+  }
+
+  .box {
+    font-size: 1.75rem;
+  }
+
+  .money .box {
+    width: 9.25rem;
   }
 
   .field select {
-    font-size: 1rem;
-  }
-
-  .stats h2 {
     font-size: 1.125rem;
-    white-space: nowrap;
   }
 }
 
@@ -411,23 +473,62 @@
 
   .stats {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 1.875rem;
+    margin-block-start: 0;
+  }
+
+  .groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem 0.875rem;
+  }
+
+  .groups button {
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    min-height: 4.25rem; /* with and without a second line */
+    padding: 0.5rem 0;
+    border-inline-start: 0;
+    border-block-end: 4px solid var(--track);
+  }
+
+  .groups b {
+    font-size: min(1.3125rem, 6vw);
+  }
+
+  .groups small {
+    font-size: min(1rem, 5vw);
+  }
+
+  /* Here the unit stands above the inputs, so that it is there for every group and state. */
+  .groups .unit,
+  .groups .about {
+    display: none;
+  }
+
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.125rem;
+    min-height: 0;
+  }
+
+  .fields h2 {
+    color: var(--quiet);
+    font-size: 1.125rem;
+    font-weight: 400;
   }
 
   .field {
     grid-template-rows: minmax(2.75rem, auto) 2.75rem;
     min-height: 5.5rem;
-    font-size: 1.1875rem;
   }
 
   .box {
-    width: 8rem;
     height: 2.75rem;
-    font-size: 1.3125rem;
+    font-size: 1.75rem;
   }
 
-  .field:has(> select) {
-    grid-template-rows: minmax(1.75rem, auto) 2.75rem;
+  .money .box {
+    width: 9.75rem;
   }
 
   .field select {
@@ -435,7 +536,7 @@
   }
 
   .slider {
-    --handle: 1.625rem;
+    --handle: 1.75rem;
     height: 2.75rem;
   }
 
@@ -456,17 +557,18 @@
     color: var(--error);
   }
 
-  .stats .field:has(.field-message) .help {
+  .fields .field:has(.field-message) .help {
     display: none; /* the message is more important */
   }
 
   .under {
     flex-direction: column;
+    gap: 0.5rem;
     min-height: 0;
   }
 
-  .under .clash,
-  .under .message {
+  .under .clash:not(.elsewhere),
+  .under .message:not(.elsewhere) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -483,6 +585,10 @@
 /* High contrast mode removes the drawn arrow, so the browser's own list is better there.
    The page can also be white, where cream marks would be hard to see. */
 @media (forced-colors: active) {
+  .groups [aria-pressed="true"] {
+    border-color: Highlight;
+  }
+
   .field select {
     appearance: auto;
   }

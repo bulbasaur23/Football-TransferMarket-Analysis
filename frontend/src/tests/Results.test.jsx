@@ -5,12 +5,12 @@ import { StrictMode } from "react";
 import { expect, test } from "vitest";
 import App from "../App.jsx";
 import Spoken from "../components/Spoken.jsx";
-import { failure, json, noAnswer, PREDICTION, questions, refused, SAKA, useBackend, withStatus } from "./backend.js";
+import { failure, inForm, json, noAnswer, PREDICTION, questions, refused, SAKA, useBackend, withStatus } from "./backend.js";
 
 const button = (name) => screen.getByRole("button", { name });
 const tab = (name) => screen.getByRole("tab", { name });
 const slide = (name) => screen.getByRole("tabpanel", { name });
-const box = (label) => screen.getByRole("textbox", { name: label });
+const box = (label) => inForm("textbox", label);
 const title = () => screen.getByRole("heading", { level: 1 }).textContent;
 const says = (text) => expect(slide("Value").textContent).toContain(text);
 const settled = () => waitFor(() => expect(document.body.textContent).not.toMatch(/Updating|Working out/));
@@ -319,7 +319,7 @@ test("numbers that don't fit together get no prediction until they are fixed", a
     "/api/predict": json(PREDICTION),
   });
   await userEvent.click(tab("Stats"));
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "League" }), "bundesliga");
+  await userEvent.selectOptions(inForm("combobox", "League"), "bundesliga");
   expect(within(slide("Stats")).getByText("Not updated")).toBeTruthy();
   await expectNoTrace();
   await userEvent.click(tab("Value"));
@@ -423,6 +423,10 @@ test("See the value leads to the first stat that is missing", async () => {
   await write("Goals", "0.5");
   await userEvent.click(button("See the value"));
   expect(document.activeElement).toBe(box("Assists"));
+  for (const name of ["Shots", "Shots on target", "Crosses", "Fouls won"]) await write(name, "2");
+  await write("Assists", "0.1");
+  await userEvent.click(button("See the value")); // the next one is in another group
+  expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Interceptions" }));
 });
 
 async function openSimilar(answers) {
@@ -433,37 +437,41 @@ async function openSimilar(answers) {
 
 test("five similar players with their own details and values", async () => {
   await openSimilar();
-  expect(title()).toBe("Plays like Cole Palmer");
+  expect(title()).toBe("Bukayo Saka plays like Cole Palmer");
   const similar = slide("Similar").textContent;
   expect(similar).toContain("Similar style, not similar quality");
   expect(similar).toContain("Style group: players with more shots on target and shots than the average winger.");
   const players = screen.getAllByRole("button", { pressed: false }).concat(screen.getAllByRole("button", { pressed: true }));
   expect(players).toHaveLength(5);
-  expect(button(/Cole Palmer.*Chelsea, Premier League, age 24.*€90m/).getAttribute("aria-pressed")).toBe("true");
+  expect(button(/Cole Palmer.*€90m/).getAttribute("aria-pressed")).toBe("true");
+  expect(similar).toContain("Arsenal, Premier League, age 24");
+  expect(similar).toContain("Chelsea, Premier League, age 24");
+  await userEvent.click(button(/Silvan Widmer.*€900k/));
+  expect(slide("Similar").textContent).toContain("Mainz 05, Bundesliga, age 33");
 });
 
 test("another similar player can be picked and used", async () => {
   const backend = await openSimilar({ "/api/players/2": json({ ...SAKA, id: 2, name: "Bernardo Silva" }) });
   await userEvent.click(button(/Bernardo Silva/));
-  expect(title()).toBe("Plays like Bernardo Silva");
+  expect(title()).toBe("Bukayo Saka plays like Bernardo Silva");
   await userEvent.click(tab("Value"));
   await userEvent.click(tab("Similar"));
-  expect(title()).toBe("Plays like Bernardo Silva"); // the choice stays
+  expect(title()).toBe("Bukayo Saka plays like Bernardo Silva"); // the choice stays
   await userEvent.click(button("Use Bernardo Silva's stats"));
   await screen.findByDisplayValue("Bernardo Silva");
   expect(document.activeElement).toBe(slide("Stats"));
   await settled();
   expect(questions(backend).at(-1).player_id).toBe(2);
   await userEvent.click(tab("Similar"));
-  expect(title()).toBe("Plays like Cole Palmer"); // a new result starts with its closest match
+  expect(title()).toBe("Bernardo Silva plays like Cole Palmer"); // a new result starts with its closest match
 });
 
 test("when nobody is really similar, the page says so", async () => {
   await openSimilar({ "/api/predict": json({ ...PREDICTION, warnings: [warning("nobody_similar", "Far away.")] }) });
-  expect(title()).toBe("Closest match: Cole Palmer");
+  expect(title()).toBe("Bukayo Saka is closest to Cole Palmer");
   expect(slide("Similar").textContent).toContain("No real player is really like this");
   await userEvent.click(button(/Bernardo Silva/));
-  expect(title()).toBe("Compared with Bernardo Silva");
+  expect(title()).toBe("Bukayo Saka compared with Bernardo Silva");
   await userEvent.click(tab("Value"));
   expect(slide("Value").textContent).not.toContain("less certain"); // that is another warning
 });
@@ -471,7 +479,7 @@ test("when nobody is really similar, the page says so", async () => {
 test("stats that are exactly a real player's say so", async () => {
   const [first, ...others] = PREDICTION.similar_players;
   await openSimilar({ "/api/predict": json({ ...PREDICTION, similar_players: [{ ...first, distance: 0 }, ...others] }) });
-  expect(title()).toBe("Same style stats as Cole Palmer");
+  expect(title()).toBe("Bukayo Saka has the same style stats as Cole Palmer");
 });
 
 test("old similar players are marked as old", async () => {

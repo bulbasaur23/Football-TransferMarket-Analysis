@@ -26,16 +26,18 @@ export default function ValueSlide({ answer, inputs, current, old, owner, name, 
   const lessCertain = answer.warnings.filter((warning) => warning.code !== "nobody_similar");
   return (
     <div className="value">
-      <div>
+      <div className="result">
         <h1>
           {YEAR_CHART.owner(owner)} <span className={current ? "amount" : "amount old"} style={{ "--letters": value.length }}>{value}</span>
         </h1>
-        {current
-          ? <Verdict {...{ comparison, decimals, owner, name, listed, onReset }} />
-          : <NoLabel title={old.word}>{old.reason}</NoLabel>}
-        {current && lessCertain.length > 0 && (
-          <More id="certain" title={VERDICT.lessCertain}>{lessCertain.map((warning) => warning.message).join(" ")}</More>
-        )}
+        <div className="verdict">
+          {current
+            ? <Verdict {...{ comparison, decimals, owner, name, listed, onReset }} />
+            : <NoLabel title={old.word}>{old.reason}</NoLabel>}
+          {current && lessCertain.length > 0 && (
+            <More id="certain" title={VERDICT.lessCertain}>{lessCertain.map((warning) => warning.message).join(" ")}</More>
+          )}
+        </div>
       </div>
       <YearChart
         lastYear={inputs.previous_value_eur}
@@ -43,7 +45,9 @@ export default function ValueSlide({ answer, inputs, current, old, owner, name, 
         recorded={labelled ? { eur: comparison.recorded_value_eur, date: comparison.recorded_date } : null}
         old={!current}
         {...{ predicted, low, high, decimals }}
-      />
+      >
+        {labelled && <More id="tip" title={VERDICT.notATip}>{VERDICT.notATipText}</More>}
+      </YearChart>
     </div>
   );
 }
@@ -60,7 +64,6 @@ function Verdict({ comparison, decimals, owner, name, listed, onReset }) {
           <p className="say">
             {VERDICT.recorded(euros(recorded, decimals), date(day), tooSmall ? null : euros(Math.abs(gap), decimals), gap)}
           </p>
-          <More id="tip" title={VERDICT.notATip}>{VERDICT.notATipText}</More>
         </>
       );
     }
@@ -71,8 +74,10 @@ function Verdict({ comparison, decimals, owner, name, listed, onReset }) {
             <svg viewBox="0 0 44 24" aria-hidden="true"><path d="m12 20 2-6L27 1l4 4-13 13Z" /></svg>
             {VERDICT.hypothetical}
           </p>
-          <p className="say">{VERDICT.hypotheticalText}</p>
-          <button className="ghost" onClick={onReset}>{VERDICT.resetToReal}</button>
+          <div className="say with-button">
+            <p>{VERDICT.hypotheticalText}</p>
+            <button className="ghost" onClick={onReset}>{VERDICT.resetToReal}</button>
+          </div>
         </>
       );
     case "no_recorded_value":

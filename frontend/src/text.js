@@ -26,22 +26,32 @@ export const SLIDES = [
   },
 ];
 
-// Inputs, in reading order
+// Inputs, in reading order. The Stats slide shows one group at a time. "unit" or "about" stands below its title.
 export const GROUPS = [
   {
-    title: "Attacking, per 90 minutes",
+    title: "Attacking",
+    unit: "per 90 minutes",
     inputs: ["goals_per_90", "assists_per_90", "shots_per_90", "shots_on_target_per_90", "crosses_per_90", "fouls_won_per_90"],
   },
   {
-    title: "Defending and playing time",
-    inputs: ["interceptions_per_90", "tackles_won_per_90", "matches", "starts", "minutes", "team_points_per_match"],
+    title: "Defending",
+    unit: "per 90 minutes",
+    inputs: ["interceptions_per_90", "tackles_won_per_90"],
+  },
+  {
+    title: "Playing time",
+    about: "matches, starts, minutes",
+    inputs: ["matches", "starts", "minutes", "team_points_per_match"],
   },
   {
     title: "The player",
+    about: "position, age, earlier values",
     inputs: ["position", "league", "age", "previous_value_eur", "mid_season_value_eur"],
   },
 ];
 export const ALL_INPUTS = GROUPS.flatMap((group) => group.inputs);
+export const groupOf = (input) => GROUPS.findIndex((group) => group.inputs.includes(input));
+export const groupTitle = ({ title, unit }) => (unit ? `${title}, ${unit}` : title);
 export const STATS = ALL_INPUTS.filter((key) => key.endsWith("_per_90"));
 
 export const INPUT_NAMES = {
@@ -119,6 +129,7 @@ export const PAGE = {
   notSet: "Not set",
   slides: "Slides",
   statsSet: "Stats set",
+  statGroups: "Groups of stats",
   statsTitle: "Set the stats",
 };
 
@@ -174,6 +185,13 @@ export function changes(changed) {
 }
 
 export const missingCount = (count) => `${count} ${count === 1 ? "stat is" : "stats are"} still missing.`;
+/** A message about an input that is not on the page has to say which one it means. */
+export const aboutInput = (key, text) => (text.toLowerCase().includes(inputName(key)) ? text : `${INPUT_NAMES[key]}: ${text}`);
+
+/** What stands on the button of a group: a wrong number, how many are missing, or how many were changed. */
+export const groupClash = (key) => `Fix the ${inputName(key)}`;
+export const groupSet = (set, all) => `${set} of ${all} set`;
+export const groupChanged = (count) => `${count} changed`;
 export const fixFirst = (key) => `Fix the ${inputName(key)} first.`;
 export const typicalRange = (position) => `Half of all ${position ? POSITIONS[position].many : "players"} are in this range`;
 
@@ -251,8 +269,8 @@ export const YEAR_CHART = {
   title: "Value over the year",
   points: ["Last year", "Mid-season", "June 2026"],
   predicted: "Predicted",
-  recorded: "Recorded",
-  recordedOn: (day) => `Recorded, ${day}`,
+  recorded: "Transfermarkt",
+  recordedOn: (day) => `Transfermarkt, ${day}`,
   usualRange: "Usual range",
   showNumbers: "Show the numbers",
   owner: (player) => (player ? `${player}, predicted value` : "Predicted value"),
@@ -268,11 +286,13 @@ export const SIMILAR = {
   notQuality: "Similar style, not similar quality",
   nobodySimilar: "No real player is really like this",
   showTable: "Show as table",
+  howRanksWork: "How the ranks work",
   stat: "Stat",
-  playsLike: (player) => `Plays like ${player}`,
-  sameStats: (player) => `Same style stats as ${player}`,
-  closest: (player) => `Closest match: ${player}`,
-  comparedWith: (player) => `Compared with ${player}`,
+  // These words stand between two names. The second one is for "Your stats".
+  playsLike: ["plays like", "look like"],
+  sameStats: ["has the same style stats as", "have the same style stats as"],
+  closest: ["is closest to", "are closest to"],
+  comparedWith: ["compared with", "compared with"],
   use: (player) => `Use ${player}'s stats`,
   style: (description, nearAnother) =>
     `Style group: players with ${lowerFirst(description)}.${nearAnother ? " Close to another style." : ""}`,

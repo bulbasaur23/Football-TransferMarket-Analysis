@@ -3,14 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { expect, test, vi } from "vitest";
 import App from "../App.jsx";
-import { failure, json, noAnswer, SAKA, useBackend } from "./backend.js";
+import { GROUPS } from "../text.js";
+import { failure, inForm, json, noAnswer, SAKA, useBackend } from "./backend.js";
 
 const button = (name) => screen.getByRole("button", { name });
-const box = (name) => screen.getByRole("textbox", { name });
-const slider = (name) => screen.getByRole("slider", { name });
-const list = (name) => screen.getByRole("combobox", { name });
+const box = (name) => inForm("textbox", name);
+const slider = (name) => inForm("slider", name);
+const list = (name) => inForm("combobox", name);
 const drag = (name, position) => fireEvent.change(slider(name), { target: { value: String(position) } });
 const field = (name) => slider(name).closest(".field");
+const group = (title) => button(new RegExp(`^${title}`));
 const openStats = () => userEvent.click(screen.getByRole("tab", { name: "Stats" }));
 const message = () => document.querySelector(".message").textContent;
 
@@ -40,10 +42,15 @@ async function write(name, text) {
 
 test("nothing is set at the start: 15 sliders with number boxes and two lists", async () => {
   await openForm();
-  expect(screen.getAllByRole("slider")).toHaveLength(15);
-  expect(screen.getAllByPlaceholderText("Not set")).toHaveLength(15);
-  for (const each of screen.getAllByRole("textbox")) expect(each.value).toBe("");
-  for (const each of screen.getAllByRole("slider")) expect(each.getAttribute("aria-valuetext")).toBe("Not set");
+  let sliders = 0;
+  for (const { title } of GROUPS) {
+    await userEvent.click(group(title));
+    for (const each of screen.getAllByRole("textbox")) expect(each.value).toBe("");
+    for (const each of screen.getAllByRole("slider")) expect(each.getAttribute("aria-valuetext")).toBe("Not set");
+    expect(screen.getAllByPlaceholderText("Not set")).toHaveLength(screen.getAllByRole("slider").length);
+    sliders += screen.getAllByRole("slider").length;
+  }
+  expect(sliders).toBe(15);
   expect(list("Position").selectedOptions[0].textContent).toBe("Choose");
   expect(list("League").options).toHaveLength(6);
   expect(screen.getByText("Half of all players are in this range")).toBeTruthy();
@@ -361,4 +368,116 @@ test("an input scrolls into view when the keyboard reaches it", async () => {
   drag("Shots", 0); // no focus here, only a message
   expect(scrolled.mock.contexts).toContain(field("Shots"));
   scrolled.mockRestore();
+});
+
+// The four groups
+
+test("one group of stats is shown at a time", async () => {
+  await openSaka();
+  expect(group("Attacking").getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getAllByRole("slider").map((each) => each.getAttribute("aria-label")))
+    .toEqual(["Goals", "Assists", "Shots", "Shots on target", "Crosses", "Fouls won"]);
+  await userEvent.click(group("Defending"));
+  expect(group("Defending").getAttribute("aria-pressed")).toBe("true");
+  expect(group("Attacking").getAttribute("aria-pressed")).toBe("false");
+  expect(screen.getAllByRole("slider").map((each) => each.getAttribute("aria-label"))).toEqual(["Interceptions", "Tackles won"]);
+  expect(screen.getByRole("heading", { name: "Defending, per 90 minutes" })).toBeTruthy();
+});
+
+test("each group says what is in it, what is missing, and what was changed", async () => {
+  await openForm();
+  expect(group("Attacking").textContent).toBe("Attacking per 90 minutes, 0 of 6 set");
+  await write("Goals", "0.5");
+  expect(group("Attacking").textContent).toBe("Attacking per 90 minutes, 1 of 6 set");
+  expect(group("Defending").textContent).toBe("Defending per 90 minutes, 0 of 2 set");
+  await userEvent.type(screen.getByRole("combobox", { name: "Find a player, optional" }), "{Control>}a{/Control}saka{Enter}");
+  await waitFor(() => expect(group("Attacking").textContent).toBe("Attacking per 90 minutes"));
+  await write("Goals", "0.5");
+  expect(group("Attacking").textContent).toBe("Attacking per 90 minutes, 1 changed");
+  await write("Matches", "38");
+  await write("Starts", "30");
+  expect(group("Playing time").textContent).toBe("Playing time 2 changed");
+});
+
+test("a wrong number in another group is easy to find", async () => {
+  await openSaka();
+  await write("Matches", "38");
+  await write("Minutes", "3300");
+  await userEvent.selectOptions(list("League"), "bundesliga");
+  expect(group("The player").getAttribute("aria-pressed")).toBe("true"); // the page doesn't jump away
+  expect(group("Playing time").textContent).toBe("Playing time Fix the minutes");
+  const alert = document.querySelector(".clash[role=alert]");
+  expect(alert.textContent).toContain("This league has 34 matches");
+  expect(alert.className).toContain("elsewhere"); // so a phone shows it too, although its input isn't on the page
+  await userEvent.click(button("See the value"));
+  expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Minutes" }));
+  expect(document.querySelector(".clash[role=alert]").className).not.toContain("elsewhere");
+});
+
+test("a number that is still being typed counts when another group opens", async () => {
+  await openSaka();
+  await userEvent.clear(box("Goals"));
+  await userEvent.type(box("Goals"), "5");
+  await userEvent.click(group("Defending"));
+  expect(message()).toBe("Goals can't be higher than shots on target (1.09).");
+  expect(document.querySelector(".message").className).toContain("elsewhere");
+  await userEvent.click(group("Attacking"));
+  expect(box("Goals").value).toBe("1.09");
+  await userEvent.clear(box("Goals"));
+  await userEvent.type(box("Goals"), "0.5");
+  fireEvent.click(group("Defending")); // some browsers don't report that the box was left
+  expect(box("Goals").value).toBe("0.50");
+});
+
+test("the open group stays when another slide opens, and Clear starts with the first one", async () => {
+  await openSaka();
+  await userEvent.click(group("Playing time"));
+  await userEvent.click(screen.getByRole("tab", { name: "Why" }));
+  await openStats();
+  expect(group("Playing time").getAttribute("aria-pressed")).toBe("true");
+  await userEvent.click(button("Clear"));
+  expect(group("Attacking").getAttribute("aria-pressed")).toBe("true");
+});
+
+test("leaving a box doesn't scroll the page, so a tap on something else still lands", async () => {
+  await openSaka();
+  const scrolled = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+  await userEvent.clear(box("Crosses"));
+  await userEvent.type(box("Crosses"), "999");
+  scrolled.mockClear(); // the box itself may have scrolled into view
+  fireEvent.blur(box("Crosses"));
+  expect(field("Crosses").querySelector(".field-message").textContent).toContain("The highest possible is");
+  expect(scrolled).not.toHaveBeenCalled();
+  await userEvent.clear(box("Crosses"));
+  await userEvent.type(box("Crosses"), "999");
+  scrolled.mockClear();
+  drag("Assists", 0.5); // the message is about crosses, but the finger is somewhere else
+  expect(scrolled).not.toHaveBeenCalled();
+  scrolled.mockRestore();
+});
+
+test("a message about a stat in another group names the stat", async () => {
+  await openSaka();
+  await userEvent.clear(box("Crosses"));
+  await userEvent.type(box("Crosses"), "999");
+  await userEvent.click(group("The player"));
+  expect(message()).toMatch(/^Crosses: The highest possible is /);
+  await userEvent.click(group("Attacking"));
+  expect(message()).toMatch(/^The highest possible is /);
+  await userEvent.clear(box("Crosses"));
+  await userEvent.type(box("Crosses"), "many");
+  await userEvent.click(group("The player"));
+  expect(message()).toBe("Crosses: Please type a number.");
+});
+
+test("See the value goes to the stat that the page asks to fix", async () => {
+  await openSaka();
+  await write("Matches", "38");
+  await write("Minutes", "3300");
+  await userEvent.selectOptions(list("League"), "bundesliga");
+  await userEvent.clear(box("Age"));
+  await userEvent.tab();
+  expect(screen.getByText("Fix the minutes first.")).toBeTruthy();
+  await userEvent.click(button("See the value"));
+  expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Minutes" }));
 });

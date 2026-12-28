@@ -7,18 +7,20 @@ import { FORM, INPUT_NAMES, PAGE } from "../text.js";
  * One of the 17 inputs: its name, its control, a short help text and room for a message.
  * "real" is the player's own value, if there is a player. "clash" says that the value doesn't fit the others.
  * "typed" is the text in the box while somebody is typing, otherwise null.
- * onSet gets the wanted value, onType the new text (null to give up), and onFinish says that the text is complete.
+ * "isLeaving" says that the message came up while the visitor was leaving the box.
+ * onSet gets the wanted value, onType the new text (null to give up), and onFinish says that the text is complete,
+ * with true if the box is being left.
  */
-export default function Field({ input, value, real, position, message, clash, typed, onSet, onType, onFinish }) {
+export default function Field({ input, value, real, position, message, isLeaving, clash, typed, onSet, onType, onFinish }) {
   const field = useRef(null);
   const showAll = () => field.current.scrollIntoView({ block: "nearest" });
   useEffect(() => {
-    if (message) showAll();
+    if (message && !isLeaving) showAll(); // a page that moves now would make the visitor's tap miss
   }, [message]);
 
   const unset = value === undefined;
   const changed = real !== undefined && value !== real;
-  const kinds = { unset, changed, wrong: clash };
+  const kinds = { unset, changed, wrong: clash, money: input.key.endsWith("_eur") };
   const about = {
     "aria-describedby": clash ? `${input.key}-help clash` : `${input.key}-help`,
     "aria-invalid": clash || undefined,
@@ -57,7 +59,7 @@ function Dropdown({ id, about, choices, value, onSet }) {
 /** The exact number. What is typed counts after Enter or when the box is left. Escape brings the old number back. */
 function NumberBox({ about, input, value, typed, onType, onFinish }) {
   function handleKey(event) {
-    if (event.key === "Enter") onFinish();
+    if (event.key === "Enter") onFinish(false);
     if (event.key === "Escape") onType(null);
   }
   return (
@@ -71,7 +73,7 @@ function NumberBox({ about, input, value, typed, onType, onFinish }) {
       value={typed ?? (value === undefined ? "" : writeValue(input, value))}
       onChange={(event) => onType(event.target.value)}
       onFocus={(event) => event.target.select()}
-      onBlur={onFinish}
+      onBlur={() => onFinish(true)}
       onKeyDown={handleKey}
     />
   );

@@ -4,12 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { expect, test } from "vitest";
 import App from "../App.jsx";
-import { failure, json, noAnswer, refused, SAKA, useBackend } from "./backend.js";
+import { failure, inForm, json, noAnswer, refused, SAKA, useBackend } from "./backend.js";
 
 const button = (name) => screen.getByRole("button", { name });
 const noButton = (name) => expect(screen.queryByRole("button", { name })).toBeNull();
 const name = () => screen.getByRole("combobox", { name: "Find a player, optional" });
-const box = (label) => screen.getByRole("textbox", { name: label });
+const box = (label) => inForm("textbox", label);
 const line = () => document.getElementById("about-player").textContent;
 const names = () => [...document.querySelectorAll(".names li b")].map((shown) => shown.textContent);
 const count = (text) => waitFor(() => expect(screen.getAllByText(text).length).toBeGreaterThan(0));
@@ -197,7 +197,7 @@ test("Clear empties the whole form", async () => {
   await userEvent.click(button("Clear"));
   expect(name().value).toBe("");
   for (const each of screen.getAllByRole("textbox")) expect(each.value).toBe("");
-  expect(screen.getByRole("combobox", { name: "Position" }).value).toBe("");
+  expect(inForm("combobox", "Position").value).toBe("");
   expect(screen.getAllByText("0 of 17").length).toBeGreaterThan(0);
   expect(line()).toBe("Optional. A player fills in all the stats, or you can set them yourself.");
   expect(document.querySelector(".message").textContent).toBe("");

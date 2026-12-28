@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { getOptions, getPlayer, getPlayers } from "./api.js";
 import EmptySlide from "./components/EmptySlide.jsx";
 import Home from "./components/Home.jsx";
@@ -14,7 +15,7 @@ import { describeInputs, firstClash } from "./inputs.js";
 import { findPlayers, nameIn } from "./players.js";
 import { refusedInput, usePrediction } from "./prediction.js";
 import {
-  ALL_INPUTS, BUTTONS, EMPTY, fixFirst, FORM, missingCount, PAGE, SEARCH, setCount, SIMILAR as SIMILAR_TEXT, SITE_NAME,
+  ALL_INPUTS, BUTTONS, EMPTY, fixFirst, FORM, groupOf, missingCount, PAGE, SEARCH, setCount, SITE_NAME,
   SLIDES, spokenResult, stillNeeded,
 } from "./text.js";
 
@@ -43,6 +44,7 @@ export default function App() {
   const clash = misfit || refused;
   const { result, current } = prediction;
 
+  const [group, setGroup] = useState(0); // the open group of stats
   const [pick, setPick] = useState({}); // the similar player to compare with. A new answer starts with the first one.
   const picked = result && pick.answer === result.answer ? pick.index : 0;
 
@@ -74,10 +76,12 @@ export default function App() {
     moveFocus.current = true;
   }
 
-  /** Go on to the value, or to the first input that needs attention. */
+  /** Go on to the value, or to the input that needs attention: first a wrong one, as nextStep says, then a missing one. */
   function seeValue() {
     if (!blocked) return showAndFocus(VALUE);
-    document.getElementById(missing[0] ?? clash?.key)?.focus();
+    const key = clash?.key ?? missing[0];
+    if (key) flushSync(() => setGroup(groupOf(key))); // the input has to be on the page before it can get the focus
+    document.getElementById(key)?.focus();
   }
   const blocked = !result && !stats.loading && !(complete && !clash);
 
@@ -126,8 +130,10 @@ export default function App() {
           stats={stats}
           number={number}
           clash={clash}
+          group={group}
+          onGroup={setGroup}
           onReset={resetStats}
-          onClear={() => { stats.clear(); moveFocus.current = "search"; }}
+          onClear={() => { stats.clear(); setGroup(0); moveFocus.current = "search"; }}
         />
       );
     }
@@ -151,8 +157,8 @@ export default function App() {
           answer={result.answer}
           current={current}
           leagues={Object.fromEntries(form.options.league.choices.map(({ value, label }) => [value, label]))}
-          me={realPlayer ?? SIMILAR_TEXT.yourStats}
-          position={result.question.inputs.position}
+          player={isReal ? result.player : null}
+          inputs={result.question.inputs}
           picked={picked}
           onPick={(place) => setPick({ answer: result.answer, index: place })}
           onUse={(player) => { stats.load(player); showAndFocus(STATS); }}

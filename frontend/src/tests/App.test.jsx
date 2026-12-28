@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { expect, test, vi } from "vitest";
 import App from "../App.jsx";
-import { COMMAND, GROUPS, INPUT_NAMES } from "../text.js";
+import { COMMAND, GROUPS, groupTitle, INPUT_NAMES } from "../text.js";
 import { failure, json, nothingThere, PLAYERS, refused, useBackend } from "./backend.js";
 import options from "./options.json";
 
@@ -33,7 +33,8 @@ test("the page shows its name, four slides and all 17 inputs", async () => {
   expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual(["Stats", "Value", "Similar", "Why"]);
   const stats = screen.getByRole("tabpanel", { name: "Stats" });
   for (const group of GROUPS) {
-    expect(within(stats).getByRole("heading", { name: group.title })).toBeTruthy();
+    await userEvent.click(within(stats).getByRole("button", { name: new RegExp(`^${group.title}`) }));
+    expect(within(stats).getByRole("heading", { name: groupTitle(group) })).toBeTruthy();
     for (const key of group.inputs) expect(within(stats).getByText(INPUT_NAMES[key])).toBeTruthy();
   }
   expect(screen.getByText("Set all 17 stats to get a prediction.")).toBeTruthy();
@@ -154,11 +155,11 @@ test("Try again never hides a form that has already loaded", async () => {
   backend.change({ "/api/options": refused });
   await userEvent.click(button("Try again"));
   await screen.findByText("The backend isn't running.");
-  expect(screen.getAllByPlaceholderText("Not set")).toHaveLength(15);
+  expect(screen.getAllByPlaceholderText("Not set")).toHaveLength(6);
   backend.change({ "/api/options": json(options), "/api/players": json(PLAYERS) });
   await userEvent.click(button("Try again"));
   await waitFor(() => expect(notice().textContent).toBe(""));
-  expect(screen.getAllByPlaceholderText("Not set")).toHaveLength(15);
+  expect(screen.getAllByPlaceholderText("Not set")).toHaveLength(6);
 });
 
 test("a late answer to an older question changes nothing", async () => {
@@ -170,7 +171,7 @@ test("a late answer to an older question changes nothing", async () => {
   });
   await act(async () => failLate(new TypeError("Failed to fetch")));
   expect(notice().textContent).toBe("");
-  expect(screen.getAllByPlaceholderText("Not set")).toHaveLength(15);
+  expect(screen.getAllByPlaceholderText("Not set")).toHaveLength(6);
 });
 
 test("the browser's own shortcuts still work on a tab", async () => {

@@ -1,10 +1,10 @@
 // The three charts: their summary, drawing and table show the same numbers
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import App from "../App.jsx";
-import { json, noAnswer, PREDICTION, SAKA, useBackend, withStatus } from "./backend.js";
+import { inForm, json, noAnswer, PREDICTION, SAKA, useBackend, withStatus } from "./backend.js";
 
 const tab = (name) => screen.getByRole("tab", { name });
 const slide = (name) => screen.getByRole("tabpanel", { name });
@@ -23,7 +23,7 @@ async function openSlide(name, answer = PREDICTION, more = {}) {
 }
 async function changeGoals() {
   await userEvent.click(tab("Stats"));
-  const goals = screen.getByRole("textbox", { name: "Goals" });
+  const goals = inForm("textbox", "Goals");
   await userEvent.clear(goals);
   await userEvent.type(goals, "0.5{Enter}");
 }
@@ -32,19 +32,51 @@ test("value over the year, with the recorded value of a labelled player", async 
   await openSlide("Value");
   expect(screen.getByRole("heading", { level: 2, name: "Value over the year" })).toBeTruthy();
   expect(slide("Value").textContent).toContain("The model expects €4.3m more than in mid-season.");
-  expect(drawn()).toEqual(expect.arrayContaining(["€150m", "€130m", "Predicted", "€134.3m", "Recorded", "€110m", "€0"]));
+  expect(drawn()).toEqual(expect.arrayContaining(["€150m", "€130m", "Predicted", "€134.3m", "Transfermarkt", "€110m", "€0"]));
   expect(document.querySelector(".year-chart").getAttribute("aria-hidden")).toBe("true");
   expect(screen.getByText("Show the numbers")).toBeTruthy();
   expect(rows("Value")).toEqual([
     ["Last year", "€150m"], ["Mid-season", "€130m"], ["Predicted", "€134.3m"],
-    ["Recorded, 3 June 2026", "€110m"], ["Usual range", "€113.4m to €153.6m"],
+    ["Transfermarkt, 3 June 2026", "€110m"], ["Usual range", "€113.4m to €153.6m"],
   ]);
 });
 
 test("the dashed line ends at the prediction", async () => {
   await openSlide("Value");
   const at = (selector, name) => Number(document.querySelector(selector).getAttribute(name));
-  expect(at(".expected", "y2")).toBe(at(".predicted-mark", "y1"));
+  expect(at(".expected", "y2")).toBe(at(".predicted-mark", "cy"));
+  expect(at(".expected", "x2")).toBe(at(".predicted-mark", "cx"));
+});
+
+test("the usual range opens like a fan, and the area below the values reaches down to 0", async () => {
+  await openSlide("Value");
+  const corners = (selector) => document.querySelector(selector).getAttribute("points").split(" ").map((place) => place.split(",").map(Number));
+  const [start, high, low] = corners(".range-fan");
+  expect(start).toEqual([Number(document.querySelectorAll(".point")[1].getAttribute("cx")), Number(document.querySelectorAll(".point")[1].getAttribute("cy"))]);
+  const predicted = Number(document.querySelector(".predicted-mark").getAttribute("cy"));
+  expect(high[1]).toBeLessThan(predicted); // heights count from the top
+  expect(low[1]).toBeGreaterThan(predicted);
+  const zero = Number(document.querySelector(".year-chart .grid").getAttribute("y1"));
+  expect(corners(".area").slice(-2).map(([, y]) => y)).toEqual([zero, zero]);
+});
+
+test("the drawing follows the size of its box", async () => {
+  const size = { width: 900, height: 300 };
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => size.width);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(() => size.height);
+  const observers = [];
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(measure) { this.measure = measure; }
+    observe() { observers.push(this.measure); }
+    disconnect() {}
+  });
+  await openSlide("Value");
+  const box = () => document.querySelector(".year-chart").getAttribute("viewBox");
+  expect(box()).toBe("0 0 900 300");
+  Object.assign(size, { width: 324, height: 320 });
+  act(() => observers.forEach((measure) => measure()));
+  expect(box()).toBe("0 0 324 320");
+  vi.restoreAllMocks();
 });
 
 test("a prediction that would look like the mid-season value gets more decimals", async () => {
@@ -75,8 +107,8 @@ test("a prediction close to the mid-season value says so, a lower one says less"
 
 test.each(["hypothetical", "no_recorded_value"])("with the status %s, no recorded value is drawn or listed", async (status) => {
   await openSlide("Value", withStatus(status));
-  expect(drawn()).not.toContain("Recorded");
-  expect(document.querySelectorAll(".year-chart circle")).toHaveLength(2);
+  expect(drawn()).not.toContain("Transfermarkt");
+  expect(document.querySelectorAll(".year-chart .point")).toHaveLength(2);
   expect(rows("Value").map(([name]) => name)).toEqual(["Last year", "Mid-season", "Predicted", "Usual range"]);
 });
 
@@ -84,13 +116,13 @@ test("a change takes the recorded value out of the chart at once, and the old ch
   const backend = await openSlide("Value");
   backend.change({ "/api/predict": noAnswer });
   await userEvent.click(tab("Stats"));
-  const box = screen.getByRole("textbox", { name: "Value last year" });
+  const box = inForm("textbox", "Value last year");
   await userEvent.clear(box);
   await userEvent.type(box, "90m{Enter}");
   await userEvent.click(tab("Value"));
-  expect(drawn()).not.toContain("Recorded");
+  expect(drawn()).not.toContain("Transfermarkt");
   expect(document.body.innerHTML).not.toMatch(/€110m|3 June 2026/);
-  expect(document.querySelectorAll(".year-chart circle")).toHaveLength(2);
+  expect(document.querySelectorAll(".year-chart .point")).toHaveLength(2);
   expect(rows("Value")[0]).toEqual(["Last year", "€150m"]);
   expect(document.querySelector(".year-chart").closest(".old")).toBeTruthy();
 });
@@ -105,10 +137,11 @@ test("side by side: ranks of the player and the picked similar player", async ()
   expect(rows("Similar")[1]).toEqual(["Goals", "77 (0.28)", "79 (0.29)"]);
   expect(rows("Similar")).toHaveLength(9);
   const bars = [...document.querySelectorAll(".compare .pair")].map((pair) => pair.textContent);
-  expect(bars).toEqual(["7779", "7160", "9290", "9174", "8286", "884", "6283", "3920"]);
+  expect(bars[0]).toBe("77Goals79"); // the name stands in the middle
+  expect(bars.map((bar) => bar.match(/\d+/g).join())).toEqual(["77,79", "71,60", "92,90", "91,74", "82,86", "88,4", "62,83", "39,20"]);
   expect(document.querySelector(".compare").getAttribute("aria-hidden")).toBe("true");
-  const heights = [...document.querySelectorAll(".compare .pair i")].map((bar) => bar.style.getPropertyValue("--rank"));
-  expect(heights.slice(0, 4)).toEqual(["0.77", "0.79", "0.71", "0.6"]);
+  const lengths = [...document.querySelectorAll(".compare .pair i")].map((bar) => bar.style.getPropertyValue("--rank"));
+  expect(lengths.slice(0, 4)).toEqual(["0.77", "0.79", "0.71", "0.6"]);
   await userEvent.click(screen.getByRole("button", { name: /Bernardo Silva/ }));
   expect(rows("Similar")[0]).toEqual(["Stat", "Bukayo Saka", "Bernardo Silva"]);
   expect(rows("Similar")[6]).toEqual(["Fouls won", "88 (2.19)", "2 (1.57)"]);
@@ -117,6 +150,8 @@ test("side by side: ranks of the player and the picked similar player", async ()
 test("changed stats are called your stats, not the player's", async () => {
   await openSlide("Similar", withStatus("hypothetical"));
   expect(rows("Similar")[0][1]).toBe("Your stats");
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your stats look like Cole Palmer");
+  expect(slide("Similar").textContent).not.toContain("Arsenal"); // these are nobody's stats
   await userEvent.click(tab("Why"));
   expect(slide("Why").textContent).toContain("For these stats, they add €111.1m compared with a typical winger.");
 });
@@ -175,7 +210,7 @@ test("the part that lowers the value most can come first", async () => {
 
 test("an opened table stays open on its own slide only", async () => {
   await openSlide("Similar");
-  await userEvent.click(within(slide("Similar")).getByText("Show as table"));
+  await userEvent.click(within(slide("Similar")).getByText("How the ranks work"));
   await waitFor(() => expect(slide("Similar").querySelector("details").open).toBe(true));
   await userEvent.click(tab("Why"));
   expect(slide("Why").querySelector("details").open).toBe(false);
@@ -187,7 +222,7 @@ test("old charts are faded", async () => {
   const backend = await openSlide("Why");
   backend.change({ "/api/predict": noAnswer });
   await changeGoals();
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Position" }), "striker");
+  await userEvent.selectOptions(inForm("combobox", "Position"), "striker");
   await userEvent.click(tab("Similar"));
   expect(slide("Similar").textContent).toContain("ahead of about 77% of wingers"); // not of strikers
   await userEvent.click(tab("Why"));

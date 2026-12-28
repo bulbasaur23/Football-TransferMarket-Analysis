@@ -57,7 +57,7 @@ test("headings have no full stop, sentences do", () => {
 
 test("the new prediction, for screen readers", () => {
   expect(text.spokenResult("134.3 million euros", "Undervalued")).toBe("Predicted value 134.3 million euros. Undervalued.");
-  expect(text.YEAR_CHART.recordedOn("3 June 2026")).toBe("Recorded, 3 June 2026");
+  expect(text.YEAR_CHART.recordedOn("3 June 2026")).toBe("Transfermarkt, 3 June 2026");
 });
 
 test("online, no message asks a visitor to start the backend", () => {

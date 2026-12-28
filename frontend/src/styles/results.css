@@ -1,11 +1,33 @@
 /* The Value and Similar slides */
 .say {
-  max-width: 30ch;
-  margin-block: 1.125rem 0.375rem;
-  font-size: 1.5rem;
+  max-width: 60ch;
+  margin-block-start: 0.5rem;
+  font-size: 1.25rem;
   line-height: 1.3;
   overflow-wrap: anywhere;
   text-wrap: pretty;
+}
+
+/* The amount on the left, what there is to say about it on the right, and the chart below */
+.value {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.value > * {
+  min-width: 0;
+}
+
+.result {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+}
+
+.verdict {
+  flex: 0 1 32rem;
+  min-width: 0;
 }
 
 .value h1 {
@@ -16,10 +38,10 @@
 
 .amount {
   display: block;
-  margin-block: 0.125rem 1.375rem;
+  margin-block-start: 0.125rem;
   color: var(--whiskey-light);
   /* As large as the screen allows, and smaller if the amount is long */
-  font-size: min(9.125rem, 10.6vw, calc((100vw - 4rem) / (var(--letters) * 0.62)));
+  font-size: min(7rem, 8.6vw, calc((100vw - 4rem) / (var(--letters) * 0.62)));
   line-height: 0.95;
   letter-spacing: -0.045em;
   white-space: nowrap;
@@ -69,12 +91,18 @@
   line-height: 1.2;
 }
 
-.value .ghost {
-  margin-block-start: 0.875rem;
+.no-label + .say {
+  font-size: 1.125rem; /* the reason can be long */
+}
+
+.with-button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+  align-items: center;
 }
 
 .range {
-  margin-block-start: 0.375rem;
   color: var(--quiet);
   font-size: 1.0625rem;
   text-wrap: pretty;
@@ -95,78 +123,127 @@ summary {
   text-underline-offset: 5px;
 }
 
-/* Similar players */
-.similar .say {
-  max-width: none;
-  margin-block: 0.5rem 0.875rem;
+/* Head to head: this player on the left, a similar one on the right, and the names of the stats between them */
+.similar {
+  --middle: 10.5rem;
+  --side: calc((100cqi - var(--middle) - 2rem) / 2);
+}
+
+.slide:has(.similar) {
+  container-type: inline-size;
+}
+
+.similar h1,
+.similar .details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--middle) minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: end;
+}
+
+.similar h1 {
+  min-height: 3.0625rem; /* the bars stay in place, whatever the size of the names */
+  font-size: 1rem; /* each name sets its own size */
+}
+
+.similar h1 span {
+  font-size: min(2.75rem, calc(var(--side) / (var(--letters) * 0.57))); /* a long name gets smaller letters */
+  line-height: 1.1;
+}
+
+.similar h1 span:first-child {
+  color: var(--whiskey-light);
+}
+
+.similar h1 span:last-child,
+.similar .details p:last-child {
+  text-align: end;
+}
+
+.similar h1 small {
+  padding-block-end: 0.375rem;
   color: var(--quiet);
-  font-size: 1.25rem;
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.similar .details {
+  align-items: start;
+  margin-block: 0.125rem 0.75rem;
+  color: var(--quiet);
+  font-size: 1.0625rem;
+}
+
+.similar .details p:last-child {
+  grid-column: 3;
 }
 
 .similar h2 {
-  margin-block-end: 0.375rem;
+  margin-block: 0.875rem 0.5rem;
+  font-size: 1.1875rem;
 }
 
 .players {
   display: grid;
-  max-width: 40rem;
-  margin-inline: -1rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-block-start: 1px solid var(--line);
 }
 
 .players button {
-  display: flex;
-  flex-wrap: wrap; /* with very large text, the amount goes below the name */
-  gap: 0 0.875rem;
-  align-items: center;
-  min-height: 3.5rem;
-  padding: 0.375rem 1rem;
+  padding: 0.5rem 0.75rem 0.5rem 0;
   border: 0;
-  border-radius: 8px;
+  border-block-start: 4px solid transparent;
   background: none;
+  color: var(--quiet);
   line-height: 1.25;
   text-align: start;
 }
 
-.players [aria-pressed="false"]:hover {
-  background: var(--deep);
-}
-
-.players [aria-pressed="true"] {
-  outline: 2px solid transparent; /* visible in high contrast mode */
-  outline-offset: -2px;
-  background: var(--track);
-}
-
-.players button:focus-visible {
-  outline: 3px solid var(--ink);
-}
-
-.players span {
-  flex: 1 1 8rem;
-  min-width: 0;
-}
-
 .players b {
   display: block;
-  font-size: 1.3125rem;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
-.players small {
-  color: var(--quiet);
-  font-size: 1.0625rem;
-  text-wrap: pretty;
+.players [aria-pressed="false"]:hover {
+  border-color: var(--track-edge);
 }
 
-.players strong {
-  font-size: 1.375rem;
-  white-space: nowrap;
+.players [aria-pressed="true"] {
+  border-color: var(--whiskey);
 }
 
 .similar .ghost {
   max-width: 100%;
-  margin-block-start: 0.625rem;
   overflow-wrap: anywhere;
+}
+
+.similar .players {
+  margin-block-end: 0.375rem;
+}
+
+.similar .ghost,
+.similar details {
+  display: inline-block;
+  vertical-align: top;
+  margin-inline-end: 1.5rem;
+}
+
+.similar details[open] {
+  display: block;
+}
+
+@media (min-width: 60.01em) and (max-width: 75em) {
+  .players {
+    font-size: 1.0625rem;
+  }
+
+  .slide:has(.similar) {
+    justify-content: start; /* so the bars stay in place when a text below them gets longer */
+  }
 }
 
 @media (max-width: 60em) {
@@ -178,11 +255,95 @@ summary {
     font-size: min(1.625rem, 7vw);
   }
 
+  .say {
+    font-size: 1.1875rem;
+  }
+
+  .result {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .verdict {
+    flex: none;
+  }
+
+  /* The words between the names stand above the second one */
+  .similar {
+    --middle: 6.25rem;
+    --side: calc((100cqi - 1rem) / 2);
+  }
+
+  .similar h1 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 1fr auto;
+    min-height: 4.75rem; /* room for a name in two lines */
+  }
+
+  .similar h1 span {
+    font-size: min(1.5rem, calc(var(--side) / 6.2)); /* the longest word fits */
+  }
+
+  .similar h1 span:first-child {
+    grid-row: 1 / 3;
+  }
+
+  .similar h1 small {
+    padding-block-end: 0;
+    font-size: 1rem;
+    text-align: end;
+  }
+
+  .similar .details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: 3lh; /* the bars stay in place when another player is picked */
+    font-size: min(1rem, calc(var(--side) / 7));
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+
+  .similar .details p:last-child {
+    grid-column: 2;
+  }
+
+  /* A list instead of five columns */
   .players {
-    margin-inline: 0;
+    grid-template-columns: minmax(0, 1fr);
+    border: 0;
+  }
+
+  .players button {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3rem;
+    padding-inline: 0.75rem 0;
+    border-block-start: 1px solid var(--line);
+    border-inline-start: 4px solid transparent;
+  }
+
+  .players [aria-pressed="false"]:hover {
+    border-color: var(--line) transparent transparent;
+  }
+
+  .players [aria-pressed="true"] {
+    border-color: var(--line) transparent transparent var(--whiskey);
   }
 
   summary {
     min-height: 2.75rem;
+  }
+}
+
+/* High contrast mode gives all these lines the same colour. */
+@media (forced-colors: active) {
+  .players [aria-pressed="true"] {
+    border-color: Highlight;
+  }
+
+  .players [aria-pressed="false"] {
+    border-color: Canvas;
   }
 }

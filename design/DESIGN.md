@@ -38,7 +38,8 @@ Rules for every slide:
 | Quiet green | `#c3d6c6` | Less important text |
 | Whiskey | `#b87333` | Bars and slider fill |
 | Light whiskey | `#d9a066` | The prediction, changed numbers, main button |
-| Range | `#3f452a` | The box for the usual range |
+| Range | `#3f452a` | The fan for the usual range |
+| Area green | `#184a37` | The filled area below the line in the year chart |
 | Error | `#ffb59f` | Errors only, always with words |
 | Small helpers | `#28604a` `#174431` `#568a72` `#e9ddc0` | Chart lines, a row under the mouse, edges of tracks and boxes, a name under the mouse |
 
@@ -56,18 +57,21 @@ In the first two charts, whiskey is this player or the prediction, and cream is 
 | | Wider than 60 em (960 px) | 60 em or less |
 |---|---|---|
 | Tabs | At the top | At the bottom, always in view |
-| Stats | Three columns | One column |
-| Value and Similar | Two columns | One column |
+| Stats | Four groups on the left, the inputs of the open group in two columns on the right | The groups as four buttons, the inputs below in one column |
+| Value | The amount, the label next to it, and the chart across the whole page | One column |
+| Similar | Two players head to head, the five players in a row below | Head to head, the five players as a list |
 | Prediction on the Stats slide | Large, top right | In the top bar. The small tag stands above the amount, so the bar keeps its height |
 
 - The limit is in `em`, so a laptop with very large text gets the phone layout.
 - The content is at most 1,260 px wide.
-- At 1366 by 720 px, every slide fits without scrolling. An error message or an opened table can make it longer.
+- At 1366 by 720 px, every slide fits without scrolling. An error message or an opened table can make it longer. At 961 by 720 px, some Value and Similar slides scroll by up to about 30 px.
 - Nothing scrolls sideways at 360 px.
 
 ## Parts
 
 **Player search.** The name is a large text box. The list shows club, position and birth year, because some players share a name. It cleans names in the same way as the backend: no capitals, accents, apostrophes or hyphens. A player is chosen only with a click or Enter, never by leaving the box.
+
+**Groups of stats.** The Stats slide shows one of four groups at a time: Attacking, Defending, Playing time, The player. A whiskey line marks the open one. Each button says what is in the group, or what needs attention, the most urgent first: "Fix the minutes", "4 of 6 set", "2 changed". The form keeps its height, so nothing jumps when another group opens. "See the value" opens the group with the wrong number, otherwise the one with the first missing stat. The open group stays when another slide opens, and Clear goes back to the first one.
 
 **Slider.** All 15 number inputs look the same:
 
@@ -81,7 +85,7 @@ Market value sliders are uneven, so small values are easy to set. Position and l
 
 **Typing.** A number counts after Enter, or when the box is left. If another slider is moved first, the typed number counts before it. Escape brings the old number back. In a value box, "725,000" and "725k" are the same amount, and a number below 10,000 without a comma means millions. A finger that starts on a slider but scrolls the page sets nothing.
 
-**Help.** Each input has a short help text from `/api/options`. On a laptop it appears under the sliders. On a phone it appears under the box that is being edited, and the page scrolls until the whole field is visible above the tabs. Messages about a wrong number follow the same rule.
+**Help.** Each input has a short help text from `/api/options`. On a laptop it appears under the sliders, in two lines at most, or three on a small laptop. On a phone it appears under the box that is being edited, and the page scrolls until the whole field is visible above the tabs. Messages about a wrong number follow the same rule. If the number is in a group that is not open, the message names the stat, such as "Crosses: The highest possible is 13.50.", and a phone shows it below the inputs. When a box is left, the page does not scroll to its message, because then a tap on something else would miss.
 
 **Label.** A filled cream box with an icon and a word. The icon is a dot left of, inside or right of a box: below, inside or above the usual range.
 
@@ -95,11 +99,11 @@ Market value sliders are uneven, so small values are easy to set. Position and l
 
 All three have a short summary above them and a table that can be opened.
 
-1. **Value over the year** (Value). A cream line from last year to mid-season to the recorded value. The prediction is a whiskey mark, and the usual range is a box around it. Without a label there is no recorded value, no point, no gap and no empty space for one.
-2. **Side by side** (Similar). Two bars for each of the eight stats: whiskey for this player, cream outline for the other one. Ranks go from 0 to 100 within the position, for 2025/26. Players with the same number count as half below, half above. The example under the title uses the first stat that is above 0, because nobody is behind a player with 0 goals.
+1. **Value over the year** (Value). It goes across the whole page, and its height follows the window. A cream line goes from last year to mid-season to the recorded value, called "Transfermarkt", and the area below it is filled down to €0. The prediction is a whiskey dot at the end of a dotted line, and the usual range opens towards it like a fan. Without a label there is no recorded value, no point, no gap and no empty space for one. The filled area then goes on to the prediction.
+2. **Head to head** (Similar). Two bars for each of the eight stats, which grow outwards from its name: whiskey to the left for this player, a cream outline to the right for the other one. Ranks go from 0 to 100 within the position, for 2025/26. Players with the same number count as half below, half above. The example under the title uses the first stat that is above 0, because nobody is behind a player with 0 goals.
 3. **What moved the prediction** (Why). Seven bars, longest first. Down is a cream outline on the left, up is whiskey on the right. "Typical" means the seasons 2017/18 to 2024/25. League is compared with the middle of the five leagues. If no part changes anything, the title says so and names no part.
 
-**Amounts in the first chart.** Each amount next to a dot goes where no line and no other text is in the way: above the dot, otherwise below it or beside it. The chart is drawn again only when the width changes. Opened tables stay open, separately for each slide.
+**Amounts in the first chart.** Each amount next to a dot goes where no line and no other text is in the way: above the dot, otherwise below it or beside it. On a phone, a very steep line can leave no free place, but that is rare. The chart is drawn again when the size of its box changes. Opened tables stay open, separately for each slide.
 
 ## Amounts
 
@@ -175,9 +179,11 @@ Every label has "Not a buying tip" under it. It explains that the prediction res
 
 | State | What the page says |
 |---|---|
-| Normal | "Plays like ..." with the chosen player's name, and "Similar style, not similar quality" |
-| Exactly a real player's stats, without choosing the player | "Same style stats as ..." |
-| Warning `nobody_similar` | "Closest match: ..." and "No real player is really like this". When another player in the list is picked: "Compared with ..." |
+| Normal | "Bukayo Saka plays like Ludovic Blas", with club, league and age below each name, and "Similar style, not similar quality" above the five players |
+| Changed stats, or no player | "Your stats look like ...", without club, league and age on the left |
+| Exactly a real player's stats, without choosing the player | "Your stats have the same style stats as ..." |
+| Warning `nobody_similar` | "... is closest to ..." and "No real player is really like this". When another player in the list is picked: "... compared with ..." |
+| "How the ranks work" is opened | The table with ranks and numbers, how a rank is counted, and the style group |
 
 "Use ...'s stats" loads the chosen similar player and goes back to Stats.
 

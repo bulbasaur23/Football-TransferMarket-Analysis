@@ -4,7 +4,7 @@ import { StrictMode } from "react";
 import { expect, test } from "vitest";
 import App from "../App.jsx";
 import { placeOnPitch } from "../players.js";
-import { failure, json, noAnswer, PLAYERS, refused, SAKA, useBackend } from "./backend.js";
+import { failure, inForm, json, noAnswer, PLAYERS, refused, SAKA, useBackend } from "./backend.js";
 
 const notice = () => document.querySelector(".wrap[role=alert]");
 const button = (name) => screen.getByRole("button", { name });
@@ -60,10 +60,13 @@ test("Enter picks the only match, and the value opens with all stats set", async
   expect(await screen.findByDisplayValue("Bukayo Saka")).toBeTruthy();
   expect(screen.getByText("Arsenal, winger, 24 years old. Stats from the year to June 2026.")).toBeTruthy();
   expect(screen.getAllByText("17 of 17").length).toBeGreaterThan(0);
-  for (const value of ["0.28", "0.20", "4.94", "2,210", "26", "2.26", "24", "€150m", "€130m", "Premier League", "Winger or attacking midfielder"]) {
-    expect(screen.getByDisplayValue(value)).toBeTruthy();
-  }
-  for (const box of screen.getAllByRole("textbox")) expect(box.value).not.toBe("");
+  const filled = {
+    Goals: "0.28", Assists: "0.20", Crosses: "4.94", Minutes: "2,210", Starts: "26", "Team points": "2.26", Age: "24",
+    "Value last year": "€150m", "Value mid-season": "€130m",
+  };
+  for (const [name, value] of Object.entries(filled)) expect(inForm("textbox", name).value).toBe(value);
+  expect(screen.getByDisplayValue("Premier League")).toBeTruthy();
+  expect(screen.getByDisplayValue("Winger or attacking midfielder")).toBeTruthy();
   expect(screen.getByText("Working out the value.")).toBeTruthy();
 });
 
