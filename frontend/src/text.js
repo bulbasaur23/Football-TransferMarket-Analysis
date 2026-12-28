@@ -287,11 +287,12 @@ export const PARTS = {
 };
 
 export const WHY = {
-  model: "This shows how the model works, not what causes a real price.",
+  model:
+    "This shows how the model works, not what causes a real price. " +
+    "The bars do not add up to the prediction, because the parts affect each other.",
   tableText:
     "For each bar, one part is swapped for that of a typical player in the same position, from the seasons 2017/18 to 2024/25. " +
-    "League is compared with the middle of the five leagues. " +
-    "The parts affect each other, so the bars do not add up to the prediction.",
+    "League is compared with the middle of the five leagues.",
   tooSmall: (amount) => `under ${amount}`,
   nothing: "Nothing moves this prediction",
   allTypical: (position) => `Each part counts the same as that of a typical ${POSITIONS[position].one}.`,

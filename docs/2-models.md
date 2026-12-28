@@ -124,7 +124,7 @@ This repeats the comparison between ridge and boosting:
 
 ## How it was checked
 
-- 300 automatic tests pass for stages 1 and 2 together.
+- More than 300 automatic tests pass for stages 1 and 2 together.
 - We changed the answers of the tested season on purpose. The predictions did not change, so the model does not use them.
 - We rehearsed each final test on 2024/25 first. The first rehearsal caught a small mistake in the fair ranges before the real test.
 - Separate code gave the same test errors and labels. For the groups, it also chose two everywhere and put at least 98.5% of players in the same one.

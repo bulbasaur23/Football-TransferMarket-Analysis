@@ -104,7 +104,7 @@ Every row with 900 or more minutes found a match: 12,619 exact, 682 careful and 
 - **10,354 rows** have a value and can train the model (2017/18 to 2024/25).
 - **1,479 rows** from 2025/26 have a value and are kept for testing, never for training.
 - **28 rows** have no value after the season, so they are not used for training or testing.
-- **127 more** player-seasons were left out because something was missing or impossible. In 76 of them there was no value from the year before, and in 46 no mid-season value.
+- **127 more** player-seasons were left out because something was missing or impossible. In 76 of them there was no value from the year before, and in 46 no mid-season value. Of the 127, 65 are from 2024/25, because the source file has no values for those players around that season. That is one reason why 2024/25 has fewer players.
 
 `artifacts/left_out.csv` lists everyone who was left out, with the reason. It also lists the 61 stats rows without a match.
 
@@ -135,7 +135,7 @@ This runs all the tests:
 - The stats cover league matches only. Cups and European matches are not included.
 - Transfermarkt values are estimates, so the model learns to copy those estimates, not the true price.
 - Players with under 900 minutes cannot be judged by this project.
-- The licences of the data have not been checked, so the raw files are not uploaded.
+- The download pages name free licences, but the numbers were first collected from FBref and Transfermarkt, which have their own terms. So the raw files are not uploaded.
 
 ## Questions you may be asked
 
@@ -152,7 +152,7 @@ Two different players can share a name and even a birth year, like the two Vitin
 They cover about 90% of all outfield minutes in those five leagues and eight seasons. In a rough test, using all the training rows instead of three quarters improved the results only slightly.
 
 **Why keep 2025/26 separate?**
-To test the model once on a season it has never seen, which is how it would be used in real life.
+To test the model on a season it did not learn from, which is how it would be used in real life. We used it twice: before and after the mid-season value became an input. So it is no longer a completely fresh test, and we say so.
 
 **What happens to a player with missing data?**
 They are left out and listed with the reason. We never fill in a guess.

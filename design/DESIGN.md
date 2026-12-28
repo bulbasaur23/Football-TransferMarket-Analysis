@@ -47,7 +47,7 @@ In the first two charts, whiskey is this player or the prediction, and cream is 
 ## Text
 
 - Headings and numbers: Franklin Gothic Medium. Other text: Franklin Gothic Book.
-- These fonts belong to Windows and can't ship with the project. The website uses Libre Franklin instead, a free font that looks very similar. **Not downloaded yet: check the licence first, and confirm the download with the project owner.**
+- These fonts belong to Windows and can't ship with the project. The website uses Libre Franklin instead, a free font that looks very similar. It is under the SIL Open Font License, and the licence text is in `frontend/public`.
 - Normal text is 19 px. Nothing is smaller than 16 px, also inside charts. Charts are drawn at their real size and are not shrunk.
 - Sizes are set in `rem`, so the page follows a larger text setting in the browser.
 
@@ -183,7 +183,7 @@ Every label has "Not a buying tip" under it. It explains that the prediction res
 
 ### Why
 
-"Earlier market values move this prediction most", "For Bukayo Saka, they add €111.1m compared with a typical winger.", and "This shows how the model works, not what causes a real price."
+"Earlier market values move this prediction most", "For Bukayo Saka, they add €111.1m compared with a typical winger.", and "This shows how the model works, not what causes a real price. The bars do not add up to the prediction, because the parts affect each other." Both sentences always show, also with the table closed.
 
 ### Waiting and problems
 

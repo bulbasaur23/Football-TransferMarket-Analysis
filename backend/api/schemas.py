@@ -11,9 +11,9 @@ from backend.data.build_table import LIMITS
 INPUT_TEXT = {
     "position": ("Position", "profile", "The position the player started in most often in the year."),
     "league": ("League", "profile", "The league the player played in. After a move, the one with the most minutes."),
-    "age": ("Age", "profile", "Age in whole years at the end of the season."),
+    "age": ("Age", "profile", "Age in whole years after the last league match of the year."),
     "previous_value_eur": ("Last year's market value", "profile",
-                           "The player's market value at the start of the season, no later than 31 August."),
+                           "The player's market value at the start of the year to June, no later than 31 August."),
     "mid_season_value_eur": ("Mid-season market value", "profile",
                              "The player's last market value between September and February."),
     "matches": ("Matches", "profile", "Matches played in these five leagues, including as a substitute."),

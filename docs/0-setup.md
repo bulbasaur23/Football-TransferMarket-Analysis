@@ -33,7 +33,7 @@ It does not have every stat. Shots, crosses, fouls won, interceptions and tackle
 
 ## What stays out of git
 
-The raw data, the trained models and `.venv` are not uploaded. The data is too large, and its licences have not been checked. `.gitignore` lists everything that is left out.
+The raw data, the trained models and `.venv` are not uploaded. The data is too large, and it was first collected from websites that have their own terms. `.gitignore` lists everything that is left out.
 
 ## How to install
 

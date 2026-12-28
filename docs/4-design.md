@@ -1,6 +1,6 @@
 # Stage 4: the design, in plain language
 
-This stage decided how the website looks, what it says and what happens when something goes wrong. No real page has been built yet.
+This stage decided how the website looks, what it says and what happens when something goes wrong. At that point, no real page had been built.
 
 We made a **sample page** first: [full-design.html](../design/full-design.html). It looks real, but its answers were saved from the backend in advance. Changing a sample is much quicker than changing a finished website.
 

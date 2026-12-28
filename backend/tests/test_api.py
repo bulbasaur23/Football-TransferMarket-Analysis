@@ -126,6 +126,7 @@ def test_options_describe_every_input_in_form_order(client):
     assert options["period"] == "Year to June 2026"
     assert [item["key"] for item in options["inputs"]] == INPUTS
     assert all(item["label"] and item["help"] for item in options["inputs"])
+    assert not any("season" in item["help"] for item in options["inputs"])
     sections = {}
     for item in options["inputs"]:
         sections.setdefault(item["section"], []).append(item["key"])

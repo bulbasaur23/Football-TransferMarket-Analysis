@@ -135,7 +135,9 @@ test("what moved the prediction: seven parts, longest first", async () => {
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Earlier market values move this prediction most");
   expect(slide("Why").textContent).toContain("For Bukayo Saka, they add €111.1m compared with a typical winger.");
   expect(slide("Why").textContent).toContain("This shows how the model works, not what causes a real price.");
-  expect(slide("Why").textContent).toContain("the bars do not add up to the prediction");
+  // This must be seen without opening the table
+  const always = screen.getByText(/The bars do not add up to the prediction/);
+  expect(always.closest("details")).toBeNull();
   const parts = [
     ["Earlier market values", "+€111.1m"], ["Team points", "+€14.1m"], ["Playing time", "+€6.6m"], ["Attacking stats", "+€5.9m"],
     ["Age", "+€5.5m"], ["League", "−€0.7m"], ["Defending stats", "€0"],
