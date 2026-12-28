@@ -6,12 +6,15 @@ We made a **sample page** first: [full-design.html](../design/full-design.html).
 
 The exact colours, sizes and messages are in [DESIGN.md](../design/DESIGN.md). This document explains the reasons.
 
+**Three pages look different now.** After the website was finished, we changed Stats, Value and Similar. The sample still shows their old layout. This document describes the new one.
+
 ## How we got here
 
 1. **The first two designs were rejected.** One looked like a pink newspaper and the other like a stadium scoreboard. They were the same page in two colours, and visitors saw 17 inputs before anything interesting.
 2. **Then came three really different looks.** The chosen one was dark, with a huge player name.
 3. **It was improved in steps.** It got four slides, then dark green, cream and whiskey brown, and then one matching set of sliders.
 4. **The full version was reviewed twice.** The first review found serious problems, so it was not accepted. After the fixes, the second review was positive.
+5. **Three pages got more room.** On the finished website, Stats and Similar looked crowded, and the graph on Value was small. We drew two drafts for each page, chose one and built it.
 
 ## Four slides, four questions
 
@@ -29,6 +32,7 @@ One long page would show 17 inputs, a label and three charts together. With slid
 ## The main choices
 
 ### The sliders
+- **Only one group is open at a time.** The 17 inputs are split into Attacking, Defending, Playing time and The player. This leaves room for large sliders. The weak side is that you can't see all 17 together, so each group button says if something inside needs attention, such as "Fix the minutes".
 - **Every number can also be typed.** Dragging is quick, but hitting exactly 0.31 is hard.
 - **A thin line shows what is normal.** Half of all wingers are inside that line, so a visitor can see whether a number is high or low.
 - **Impossible numbers are stopped, with a reason.** If Saka's goals are set to 1.5, they move to 1.09, because goals can't be higher than shots on target.
@@ -52,13 +56,13 @@ They must look different. If the tag looked like a label, a visitor could think 
 When a stat changes, the old label and the recorded value disappear **at once**, before the new prediction arrives. Otherwise the page would show a real player's label beside made-up stats.
 
 ### "Not a buying tip"
-These words are under every label. The prediction rests mostly on earlier market values. The model also tends to call expensive players overvalued and cheap ones undervalued. A label is a reason to look closer, not advice.
+These words stand on the Value page whenever there is a label. A click opens the explanation. The prediction rests mostly on earlier market values. The model also tends to call expensive players overvalued and cheap ones undervalued. A label is a reason to look closer, not advice.
 
 ## Why each chart looks the way it does
 
-**Value over the year** is a line, because it shows change over time. It goes from last year to mid-season to the recorded value. The prediction is a brown mark, and the box around it is the usual range. About two in three players fall inside a range like that.
+**Value over the year** is a line, because it shows change over time. It goes from last year to mid-season to the recorded value, which the chart calls "Transfermarkt". The prediction is a brown dot at the end of a dotted line. The usual range opens towards it like a fan, because the end of the year is the uncertain part. About two in three players fall inside a range like that. The chart uses the whole width of the page, because it is the main picture there.
 
-**Side by side** uses pairs of bars, because it compares two players. The bars show ranks from 0 to 100, not the raw numbers. Saka has 4.94 crosses but only 0.28 goals per 90 minutes, so on one scale the goals bar would almost disappear.
+**Head to head** uses pairs of bars, because it compares two players. The bars grow outwards from the name of each stat, like the match stats on TV. They show ranks from 0 to 100, not the raw numbers. Saka has 4.94 crosses but only 0.28 goals per 90 minutes, so on one scale the goals bar would almost disappear.
 
 **What moved the prediction** uses bars from a zero line, longest first, because some parts push the value up and others push it down. The first bar is the main answer.
 

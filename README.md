@@ -4,20 +4,20 @@ FootStatsEval predicts the market value of a football player from 17 numbers, su
 
 **Try it online: [footstatseval.onrender.com](https://footstatseval.onrender.com).** The free host puts the website to sleep after 15 minutes without visitors, so the first visit can take about a minute.
 
-![The Value page: Bukayo Saka, predicted value €134.3m, with the label Undervalued and a chart of his value over the year](docs/images/value.png)
+![The Value page: Bukayo Saka, predicted value €134.3m, with the label Undervalued and a wide chart of his value over the year](docs/images/value.png)
 
 ## What it does
 
 | Page | What you see |
 |---|---|
-| **Stats** | 15 sliders and two lists. Every number can also be typed |
+| **Stats** | 15 sliders and two lists in four groups. Every number can also be typed |
 | **Value** | The predicted value. A real player with their real stats also gets a label: undervalued, fairly valued or overvalued |
-| **Similar** | The five players with the most similar playing style, with a chart to compare them |
+| **Similar** | The five players with the most similar playing style, with a chart that puts two players head to head |
 | **Why** | What moved the prediction up or down |
 
 A label is **not a buying tip**. It says that the recorded value is lower or higher than the model expects.
 
-![The Similar page: Saka's ranks in eight stats next to those of Ludovic Blas](docs/images/similar.png)
+![The Similar page: Saka and Ludovic Blas head to head, with their ranks in eight stats](docs/images/similar.png)
 
 ![The Why page: earlier market values add the most to Saka's prediction](docs/images/why.png)
 
@@ -129,7 +129,7 @@ Open http://localhost:5173. To stop either one, press Ctrl + C in its terminal.
 npm.cmd --prefix frontend test
 ```
 
-There are 526 tests for the data, the models and the backend, which take about two minutes, and 293 for the website. Without the data files, some of the first group are skipped.
+There are 526 tests for the data, the models and the backend, which take about two minutes, and 319 for the website. Without the data files, some of the first group are skipped.
 
 ## Put it online
 

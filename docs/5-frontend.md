@@ -21,7 +21,7 @@ Everything is in `frontend/src`.
 
 | File | What it does |
 |---|---|
-| `App.jsx` | Puts the page together and remembers the stats and the open slide |
+| `App.jsx` | Puts the page together and remembers the stats, the open slide and the open group of stats |
 | `inputs.js` | Knows which numbers are possible |
 | `prediction.js` | Asks for a prediction and knows whether it still fits the stats |
 | `api.js` | Talks to the backend |
@@ -60,13 +60,15 @@ Late answers are safe too. If a visitor changes a stat while an answer is on its
 The backend sends Saka's prediction as `predicted_value_eur: 134303881`. This is how it finds its place in "Value over the year":
 
 1. **Find the highest amount in the chart.** Here it is the top of the usual range, €153.6m.
-2. **Add 6% of space above it.** The chart now goes from €0 to €162.8m.
+2. **Add 6% of space above it.** The top of the chart now stands for €162.8m.
 3. **Work out the share.** 134.3 divided by 162.8 is about 0.825, or 82.5%.
-4. **Turn it into a height.** The drawing has 256 units between €0 and the top. 82.5% of 256 is about 211, so the brown mark is 211 units above the €0 line.
+4. **Turn it into a height.** In a laptop window of 1366 by 720 pixels, the drawing has 228 units between €0 and the top. 82.5% of 228 is about 188, so the brown dot is 188 units above the €0 line.
 
 The words next to it use the same number, written as "€134.3m".
 
-**Read the amounts, not only the height.** The scale fits itself to each player. With 0.50 goals the prediction rises to €141.8m, but the scale grows as well, and the mark stays at the same height. The number and the lines behind it show the change.
+In a larger window the drawing is taller, and the page works out the heights again. The share of 82.5% stays the same.
+
+**Read the amounts, not only the height.** The scale fits itself to each player. With 0.50 goals the prediction rises to €141.8m, but the scale grows as well, and the dot stays at the same height. The number and the lines behind it show the change.
 
 ## When something goes wrong
 
@@ -91,10 +93,11 @@ The list was right for Saka, and loading Blas worked. **Only together did they b
 
 ## How it was checked
 
-- **More than 290 automatic tests** cover the website. In more than half of them, a pretend visitor clicks and types on the page.
-- **All 1,483 players** were checked in the first chart at five widths. No text covers other text.
+- **More than 310 automatic tests** cover the website. In more than half of them, a pretend visitor clicks and types on the page.
+- **All 1,483 players** were checked in the first chart at six widths, with and without the recorded value. From common phone width up, no text covers other text. On a very narrow phone (320 pixels), this happens in 6 of 2,962 drawings. A line can also cross an amount on a phone: in 1 or 2 drawings at common phone widths, and in 8 on a very narrow one.
 - **The whole site was used with the real backend:** with a mouse, with only a keyboard, at laptop and phone size, and while the backend was stopped and started again.
 - **A separate reviewer** tested every part and then the whole site. The first answer for the whole site was "not ready". After the fixes it was "ready".
+- **The new Stats, Value and Similar pages** had one review. The answer was "not ready", with nine problems. Eight are fixed, and the ninth is the rare line through an amount. The reviewer has not seen these fixes.
 
 ## Limits to be honest about
 
@@ -108,6 +111,9 @@ The list was right for Saka, and loading Blas worked. **Only together did they b
 
 **What happens when I move a slider?**
 The page checks the number, stores it and removes the label. After 0.2 seconds without another change, it asks the backend and shows the new prediction.
+
+**Why does the page show only one group of stats?**
+All 17 inputs together looked crowded. With four groups, each slider has more room. If a stat in a closed group needs attention, its group button says so.
 
 **Why does the page wait before it asks?**
 Dragging a slider makes many small changes. One question after a short pause is enough, and the backend is not flooded.
