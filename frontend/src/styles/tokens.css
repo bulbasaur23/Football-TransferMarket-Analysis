@@ -5,11 +5,15 @@
   --track: #1f4f3c;
   --track-edge: #568a72;
   --edge: #7aa892;
+  --line: #28604a;
   --ink: #f8efd9;
   --quiet: #c3d6c6;
+  --quiet-on-ink: #3d5c4e;
   --whiskey: #b87333;
   --whiskey-light: #d9a066;
+  --whiskey-dark: #8a5222;
   --error: #ffb59f;
+  --shadow: #04160f;
 
   --font: "Libre Franklin Variable", "Franklin Gothic Book", sans-serif;
   --bold: 700;

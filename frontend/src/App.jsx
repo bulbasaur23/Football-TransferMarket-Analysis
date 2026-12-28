@@ -1,81 +1,168 @@
 import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
-import { getOptions, getPlayers } from "./api.js";
+import { getOptions, getPlayer, getPlayers } from "./api.js";
 import EmptySlide from "./components/EmptySlide.jsx";
+import Home from "./components/Home.jsx";
 import Notice from "./components/Notice.jsx";
 import StatsSlide from "./components/StatsSlide.jsx";
 import Tabs from "./components/Tabs.jsx";
-import { ALL_INPUTS, BUTTONS, PAGE, setCount, SITE_NAME, SLIDES, stillNeeded } from "./text.js";
+import { ALL_INPUTS, BUTTONS, FORM, PAGE, setCount, SITE_NAME, SLIDES, stillNeeded } from "./text.js";
+
+const HOME = -1; // the opening page. The slides are 0 to 3.
+const STATS = 0;
 
 export default function App() {
-  const { options, problem, load } = useFormData();
-  const [shown, setShown] = useState({ slide: 0, move: null });
-  const panels = useRef([]);
+  const form = useFormData();
+  const stats = useStats();
+  const { view, move, show } = useView();
+  const panels = useRef({});
+  const moveFocus = useRef(false);
 
-  const loading = !options && !problem;
-  const status = loading ? "loading" : options ? "ready" : problem;
-  const count = loading ? PAGE.loading : setCount(0);
-  const { slide, move } = shown;
+  const atHome = view === HOME;
+  const formLoading = form.loading && !form.options; // a form that is already there stays
+  const status = formLoading ? "loading" : form.options ? "ready" : form.problem;
+  const missing = ALL_INPUTS.filter((key) => !(key in stats.inputs));
+  const count = formLoading || stats.loading ? PAGE.loading : setCount(ALL_INPUTS.length - missing.length);
 
-  function show(next) {
-    setShown({ slide: next, move: next < slide ? "back" : "next" });
-    window.scrollTo(0, 0);
-  }
-
-  // The button that was pressed may go away, so the focus moves to the slide.
+  // The button that was pressed may go away, so the focus moves to the page or slide.
   function showAndFocus(next) {
-    flushSync(() => show(next));
-    panels.current[next].focus({ preventScroll: true });
+    moveFocus.current = true;
+    show(next);
+  }
+  useEffect(() => {
+    if (moveFocus.current) panels.current[view].focus({ preventScroll: true });
+    moveFocus.current = false;
+  });
+
+  function choosePlayer(player) {
+    stats.load(player);
+    showAndFocus(STATS);
   }
 
   function tryAgain() {
-    load();
-    panels.current[slide].focus({ preventScroll: true });
+    if (!form.problem) return choosePlayer(stats.problem.player);
+    form.load();
+    moveFocus.current = true;
   }
+
+  const keepPanel = (place) => (panel) => { panels.current[place] = panel; };
 
   return (
     <>
       <header className="top wrap">
-        <span className="brand">{SITE_NAME}</span>
-        <Tabs label={PAGE.slides} slides={SLIDES} current={slide} onChange={show} />
-        <span className={slide < 2 ? "mini repeated" : "mini"}>{count}</span>
+        {atHome ? <span className="brand">{SITE_NAME}</span> : (
+          <div className="brand"><button onClick={() => showAndFocus(HOME)}>{SITE_NAME}</button></div>
+        )}
+        {!atHome && <Tabs label={PAGE.slides} slides={SLIDES} current={view} onChange={show} />}
+        {!atHome && <span className={view < 2 ? "mini repeated" : "mini"}>{count}</span>}
       </header>
       <div className="wrap" role="alert">
-        {problem && <Notice code={problem} onRetry={tryAgain} />}
+        {form.problem && <Notice code={form.problem} onRetry={tryAgain} />}
+        {!form.problem && stats.problem && (
+          <Notice code={stats.problem.code} player={stats.problem.player.name} onRetry={tryAgain} />
+        )}
       </div>
       <main>
-        {SLIDES.map((item, index) => (
+        {atHome ? (
+          <div className="home wrap" tabIndex={-1} ref={keepPanel(HOME)}>
+            <Home
+              players={form.players}
+              loading={form.loading}
+              hasStats={missing.length < ALL_INPUTS.length}
+              onChoose={choosePlayer}
+              onOwnStats={() => showAndFocus(STATS)}
+            />
+          </div>
+        ) : SLIDES.map((slide, index) => (
           <section
-            key={item.id}
-            id={item.id}
+            key={slide.id}
+            id={slide.id}
             className="slide wrap"
             role="tabpanel"
-            aria-labelledby={`tab-${item.id}`}
+            aria-labelledby={`tab-${slide.id}`}
             tabIndex={-1}
-            hidden={index !== slide}
+            hidden={index !== view}
             data-move={move}
-            ref={(panel) => { panels.current[index] = panel; }}
+            ref={keepPanel(index)}
           >
-            {index !== slide ? null : index === 0 ? (
-              <StatsSlide status={status} count={count} />
+            {index !== view ? null : index === STATS ? (
+              <StatsSlide
+                status={status}
+                options={form.options}
+                inputs={stats.inputs}
+                player={stats.player}
+                loading={stats.loading}
+                count={count}
+              />
             ) : (
-              <EmptySlide slide={item} status={status} onGoToStats={() => showAndFocus(0)} />
+              <EmptySlide
+                slide={slide}
+                status={stats.loading ? "loading" : status}
+                allSet={!missing.length}
+                onGoToStats={() => showAndFocus(STATS)}
+              />
             )}
           </section>
         ))}
       </main>
-      <nav className="foot wrap" aria-label={PAGE.footer}>
-        {slide === 0 && <p className="need">{options && stillNeeded(ALL_INPUTS)}</p>}
-        {slide > 0 && <button className="ghost" onClick={() => showAndFocus(slide - 1)}>{BUTTONS.back}</button>}
-        {slide === 0 && <button className="main" aria-disabled="true">{SLIDES[0].next}</button>}
-      </nav>
+      {!atHome && (
+        <nav className="foot wrap" aria-label={PAGE.footer}>
+          {view === STATS && (
+            <p className="need">{form.options && !stats.loading && (missing.length ? stillNeeded(missing) : FORM.noPrediction)}</p>
+          )}
+          {view > STATS && <button className="ghost" onClick={() => showAndFocus(view - 1)}>{BUTTONS.back}</button>}
+          {view === STATS && <button className="main" aria-disabled="true">{SLIDES[STATS].next}</button>}
+        </nav>
+      )}
     </>
   );
 }
 
+/** Which page is open. The address ends in #stats, #value and so on, so the browser's Back button works. */
+function useView() {
+  const [shown, setShown] = useState({ view: viewInAddress(), move: null });
+
+  useEffect(() => {
+    const follow = () => setShown({ view: viewInAddress(), move: null });
+    window.addEventListener("popstate", follow);
+    return () => window.removeEventListener("popstate", follow);
+  }, []);
+
+  function show(next) {
+    const address = next === HOME ? window.location.pathname : `#${SLIDES[next].id}`;
+    // Back leads from any slide to the opening page, not through every slide that was open.
+    if (shown.view === HOME || next === HOME) window.history.pushState(null, "", address);
+    else window.history.replaceState(null, "", address);
+    setShown({ view: next, move: next < shown.view ? "back" : "next" });
+    window.scrollTo(0, 0);
+  }
+  return { ...shown, show };
+}
+
+const viewInAddress = () => SLIDES.findIndex((slide) => `#${slide.id}` === window.location.hash); // -1 is HOME
+
+/** The stats on the page and the player they came from. "loading" is the player whose stats are on their way. */
+function useStats() {
+  const [stats, setStats] = useState({ player: null, inputs: {}, loading: null, problem: null });
+  const newest = useRef(0);
+
+  async function load(player) {
+    const request = ++newest.current;
+    const settle = (change) => { if (request === newest.current) setStats(change); }; // only the newest choice counts
+    setStats((before) => ({ ...before, loading: player, problem: null }));
+    try {
+      const { inputs, ...loaded } = await getPlayer(player.id);
+      settle({ player: loaded, inputs, loading: null, problem: null });
+    } catch (error) {
+      const code = error.code === "backend_off" ? "backend_stopped" : "player_missing";
+      settle((before) => ({ ...before, loading: null, problem: { code, player } }));
+    }
+  }
+  return { ...stats, load };
+}
+
 /** Load what the form needs. "problem" is the code of the notice to show, or null. */
 function useFormData() {
-  const [data, setData] = useState({ options: null, players: [], problem: null });
+  const [data, setData] = useState({ options: null, players: [], loading: true, problem: null });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -85,6 +172,7 @@ function useFormData() {
       setData((before) => ({
         options: options.value ?? before.options, // a form that is already there stays
         players: players.value ?? before.players,
+        loading: false,
         problem: options.reason ? noticeFor(options.reason) : players.reason ? "list_missing" : null,
       }));
     });
@@ -92,7 +180,7 @@ function useFormData() {
   }, [attempt]);
 
   function load() {
-    setData((before) => ({ ...before, problem: null }));
+    setData((before) => ({ ...before, loading: true, problem: null }));
     setAttempt((before) => before + 1);
   }
   return { ...data, load };

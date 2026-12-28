@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { BUTTONS, COMMAND, NOTICES } from "../text.js";
 
-/** A problem with the backend, and what to do about it. */
-export default function Notice({ code, onRetry }) {
+/** A problem with the backend, and what to do about it. "player" is the name of a player who didn't load. */
+export default function Notice({ code, player, onRetry }) {
   const [copied, setCopied] = useState(false);
   const { title, text, showCommand } = NOTICES[code];
 
@@ -21,7 +21,7 @@ export default function Notice({ code, onRetry }) {
         <path d="M12 3 2 21h20ZM12 10v5M12 17.5v1" />
       </svg>
       <p>
-        <b>{title}</b> {text}
+        <b>{typeof title === "function" ? title(player) : title}</b> {text}
         {showCommand && <code>{COMMAND}</code>}
       </p>
       {showCommand && <button className="ghost" onClick={copy}>{copied ? BUTTONS.copied : BUTTONS.copy}</button>}

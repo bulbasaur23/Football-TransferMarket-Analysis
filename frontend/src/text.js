@@ -72,6 +72,14 @@ export const POSITIONS = {
   striker: { one: "striker", many: "strikers" },
 };
 
+// Opening page
+export const HOME = {
+  title: "What is a player worth?",
+  ownStats: "Set the stats yourself",
+  caption: (players) =>
+    `Each dot is one of our ${players.toLocaleString("en-GB")} players, placed by position. The exact spot is random.`,
+};
+
 // Problems with the backend
 export const NOTICES = {
   backend_off: { title: "The backend isn't running.", text: "Start it in the project folder, then try again.", showCommand: true },
@@ -175,6 +183,8 @@ export const SEARCH = {
   notChosen: "Pick a player from the list, or keep going without one.",
 };
 export const playersFound = (count) => `${count} ${count === 1 ? "player" : "players"} found`;
+export const firstPlayers = (count, shown) =>
+  `${count.toLocaleString("en-GB")} players found. These are the first ${shown}.`;
 export const loadingPlayer = (player) => `Loading ${player}'s stats`;
 export const unknownPlayer = (name) => ({
   title: `${name} is not in our list.`,

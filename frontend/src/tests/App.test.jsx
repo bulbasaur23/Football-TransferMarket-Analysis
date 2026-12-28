@@ -13,6 +13,7 @@ const button = (name) => screen.getByRole("button", { name });
 async function openSite(answers) {
   const backend = useBackend(answers);
   render(<StrictMode><App /></StrictMode>);
+  await userEvent.click(button("Set the stats yourself"));
   await screen.findAllByText("0 of 17");
   return backend;
 }
@@ -20,6 +21,7 @@ async function openSite(answers) {
 async function openBrokenSite(answers) {
   const backend = useBackend(answers);
   render(<StrictMode><App /></StrictMode>);
+  await userEvent.click(button("Set the stats yourself"));
   await screen.findByRole("button", { name: "Try again" });
   return backend;
 }
@@ -39,9 +41,10 @@ test("the page shows its name, four slides and all 17 inputs", async () => {
   expect(screen.getByRole("alert").textContent).toBe("");
 });
 
-test("while the page loads, it says so and offers nothing to set", () => {
+test("while the page loads, it says so and offers nothing to set", async () => {
   useBackend({ "/api/options": () => new Promise(() => {}) });
   render(<App />);
+  await userEvent.click(button("Set the stats yourself"));
   expect(screen.getAllByText("Loading").length).toBeGreaterThan(0);
   expect(screen.queryByText("Set all 17 stats to get a prediction.")).toBeNull();
   expect(screen.queryByText("Not set")).toBeNull();
@@ -63,6 +66,8 @@ test("only the chosen slide is on the page", async () => {
 
 test("arrow keys move between the slides, and Tab stops only once", async () => {
   await openSite();
+  document.activeElement.blur();
+  await userEvent.tab(); // the site name
   await userEvent.tab();
   expect(document.activeElement).toBe(tab("Stats"));
   for (const [key, name] of [

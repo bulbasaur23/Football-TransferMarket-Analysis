@@ -9,7 +9,8 @@ The website is called **FootStatsEval**, written exactly like this.
 ## The idea
 
 One player, one question: what is this player worth?
-The page is split into four slides, so each one shows a single thing.
+The website opens on that question, with a search for a player.
+Behind it, the page is split into four slides, so each one shows a single thing.
 
 | Slide | What it answers |
 |---|---|
@@ -106,6 +107,27 @@ All three have a short summary above them and a table that can be opened.
 - A gap that is too small to show is "almost exactly as predicted".
 - Sliders and the spoken update say "million euros", not "m".
 
+## Opening page
+
+The question, the player search and a football pitch. Each player is one dot, in the area of their position.
+
+- The exact spot of a dot is random, and the page says so. A dot never shows where someone really played.
+- While someone types, the matching players light up, and the name of the highlighted player stands next to their dot.
+- A player is chosen only with a click or Enter, never by leaving the box. If only one player matches, Enter picks them at once.
+- Picking a player leads to the slides. "Set the stats yourself" opens the Stats slide.
+- The name FootStatsEval leads back to the opening page. The stats stay, and the browser's Back button works too.
+- On a phone, the pitch stands upright under the search, with the attack at the top.
+
+| State | What the page says |
+|---|---|
+| Players are loading | "Loading players" in the search box, an empty pitch |
+| Ready | "Each dot is one of our 1,483 players, placed by position. The exact spot is random." |
+| Typing | "3 players found". If stats are already set, also: "Picking a player replaces the stats you have set." |
+| More than 50 players match | "1,262 players found. These are the first 50." |
+| Enter while several match and none is highlighted | The list stays open |
+| Name not in the list | The same words as on the Stats slide |
+| No player list | "The player list is missing. Set the stats yourself." |
+
 ## Every state and its words
 
 ### Stats
@@ -197,7 +219,6 @@ Every label has "Not a buying tip" under it. It explains that the prediction res
 
 ## Still open
 
-- The free font still has to be downloaded.
 - `/api/options` lets the matches slider start below 10, but 900 minutes need at least 10 matches. The sample starts it at 10.
 - On a 360 px phone with doubled text, the long position name is cut off in its closed list.
 - Not tested on a real phone, with a screen reader, or in Firefox and Safari.

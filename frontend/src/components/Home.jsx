@@ -1,0 +1,26 @@
+import { HOME, SEARCH } from "../text.js";
+import Pitch from "./Pitch.jsx";
+import PlayerSearch, { usePlayerSearch } from "./PlayerSearch.jsx";
+
+/** The opening page: one question, the search, and all players on a pitch. */
+export default function Home({ players, loading, hasStats, onChoose, onOwnStats }) {
+  const search = usePlayerSearch(players, onChoose);
+  const noPlayers = players.length === 0;
+  return (
+    <>
+      <div className="question">
+        <h1>{HOME.title}</h1>
+        <PlayerSearch
+          search={search}
+          label={SEARCH.placeholder}
+          placeholder={loading && noPlayers ? SEARCH.loading : SEARCH.placeholder}
+          disabled={noPlayers}
+          replaces={hasStats}
+        />
+        {noPlayers && !loading && <p className="quiet">{SEARCH.listMissing}</p>}
+        <button className="ghost" onClick={onOwnStats}>{HOME.ownStats}</button>
+      </div>
+      <Pitch players={players} found={search.matches} active={search.active} />
+    </>
+  );
+}

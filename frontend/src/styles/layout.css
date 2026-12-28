@@ -27,6 +27,18 @@
   font-weight: var(--bold);
 }
 
+.brand button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.brand button:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
 .mini {
   color: var(--whiskey-light);
   text-align: end;

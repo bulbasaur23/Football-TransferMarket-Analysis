@@ -5,7 +5,7 @@ import { failure, json, nothingThere, refused, useBackend } from "./backend.js";
 test("each question goes to its own address", async () => {
   const fetch = useBackend({ "/api/players/7": json({ id: 7 }) });
   expect((await getOptions()).inputs).toHaveLength(17);
-  expect((await getPlayers())[0].name).toBe("Bukayo Saka");
+  expect((await getPlayers())[0].name).toBe("André Silva");
   expect(await getPlayer(7)).toEqual({ id: 7 });
   expect(fetch.mock.calls.map(([address]) => address)).toEqual(["/api/options", "/api/players", "/api/players/7"]);
 });

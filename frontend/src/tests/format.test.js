@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { date, enoughDecimals, euros, joinWords, lowerFirst, spokenEuros } from "../format.js";
+import { date, enoughDecimals, euros, joinWords, lowerFirst, spokenEuros, writeValue } from "../format.js";
+import options from "./options.json";
 
 test.each([
   [134_312_345, 1, "€134.3m"], [110_000_000, 1, "€110m"], [933_400, 1, "€933k"], [1_000_000, 1, "€1m"],
@@ -26,4 +27,13 @@ test("dates, lists and small letters", () => {
   expect(joinWords(["goals"])).toBe("goals");
   expect(joinWords(["goals", "assists", "age"])).toBe("goals, assists and age");
   expect(lowerFirst("Shots on target")).toBe("shots on target");
+});
+
+test("inputs are written in their own way", () => {
+  const input = (key) => options.inputs.find((entry) => entry.key === key);
+  expect(writeValue(input("previous_value_eur"), 1_250_000)).toBe("€1.25m");
+  expect(writeValue(input("mid_season_value_eur"), 725_000)).toBe("€725k");
+  expect(writeValue(input("minutes"), 2210)).toBe("2,210");
+  expect(writeValue(input("goals_per_90"), 0.2)).toBe("0.20");
+  expect(writeValue(input("league"), "premier_league")).toBe("Premier League");
 });

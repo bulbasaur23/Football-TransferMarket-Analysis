@@ -1,0 +1,233 @@
+/* The opening page */
+.home {
+  display: grid;
+  grid-template-columns: 27rem minmax(0, 1fr);
+  align-content: start;
+  align-items: start;
+  gap: 3.5rem;
+  padding-block: max(1.5rem, 9svh) 2rem;
+}
+
+.home:focus,
+.slide:focus {
+  outline: none; /* only moved here for screen readers, nothing to press */
+}
+
+.question h1 {
+  font-size: clamp(3rem, 4.9vw, 4.25rem);
+  letter-spacing: -0.035em;
+}
+
+.question > .quiet,
+.question > .ghost {
+  margin-block-start: 1.5rem;
+}
+
+/* The search */
+.search {
+  position: relative;
+  margin-block-start: 2.25rem;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 4.25rem;
+  padding-inline: 1.125rem;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.search-box:focus-within {
+  outline: 3px solid var(--whiskey-light);
+  outline-offset: 4px;
+}
+
+.search-box svg {
+  flex: none;
+  width: 1.75rem;
+  fill: none;
+  stroke: var(--whiskey-dark);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.5rem;
+  border: 0;
+  outline: none; /* the box around it shows the focus */
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+}
+
+.search-box input::placeholder {
+  color: var(--quiet-on-ink);
+  opacity: 1;
+}
+
+.names {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(100% + 0.375rem);
+  z-index: 2;
+  border-radius: 10px;
+  color: var(--bg);
+  font-size: 1.0625rem;
+}
+
+.names[data-open] {
+  padding-block: 0.625rem;
+  background: var(--ink);
+  box-shadow: 0 18px 40px var(--shadow);
+}
+
+.names[data-open] p {
+  padding: 0 1.125rem 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.names .line {
+  display: block;
+}
+
+.names ul {
+  max-height: clamp(9rem, calc(100svh - 29.75rem), 21rem); /* the list scrolls, the page doesn't */
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  scrollbar-color: var(--edge) transparent;
+  scrollbar-width: thin;
+}
+
+.names li {
+  padding: 0.5rem 1.125rem;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.names li b {
+  display: block;
+  font-size: 1.25rem;
+}
+
+.names li[data-active] {
+  outline: 2px solid transparent; /* visible in high contrast mode, where the background colour is missing */
+  outline-offset: -2px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+/* The pitch */
+.pitch > div {
+  position: relative;
+}
+
+.pitch svg {
+  display: block;
+  width: 100%;
+}
+
+.pitch .tall {
+  display: none;
+}
+
+/* These three rules must not mention .pitch, or the turned copy for phones stays without colours. */
+.pitch-lines {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 0.35;
+}
+
+.pitch-everyone {
+  fill: var(--edge);
+  opacity: var(--dots);
+  transition: opacity 0.2s;
+}
+
+.pitch {
+  --dots: 0.72;
+}
+
+.pitch.searching {
+  --dots: 0.2;
+}
+
+.pitch-found {
+  fill: var(--whiskey-light);
+}
+
+.pitch-name {
+  position: absolute;
+  inset-block-start: calc(var(--y) - 2.5rem);
+  left: var(--x); /* left, because a pitch doesn't turn around in other languages */
+  transform: translateX(calc(var(--x) * -1));
+  --x: var(--wide-x);
+  --y: var(--wide-y);
+  padding-inline: 0.25rem;
+  font-size: 1.1875rem;
+  font-weight: var(--bold);
+  line-height: 1.5rem;
+  text-shadow: 0 0 4px var(--bg), 0 0 4px var(--bg), 0 0 8px var(--bg);
+  white-space: nowrap;
+}
+
+.pitch figcaption {
+  min-height: 1.4em;
+  margin-block-start: 0.875rem;
+  color: var(--quiet);
+  font-size: 1.0625rem;
+}
+
+@media (max-width: 60em) {
+  .home {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    padding-block-start: 1rem;
+  }
+
+  .question h1 {
+    font-size: min(3rem, 16vw); /* so that very large text still fits a phone */
+  }
+
+  .search {
+    margin-block-start: 1.5rem;
+  }
+
+  .search-box {
+    min-height: 3.75rem;
+    padding-inline: 0.875rem;
+  }
+
+  .search-box input {
+    font-size: 1.375rem;
+  }
+
+  .pitch {
+    width: 100%;
+    max-width: 30rem;
+    margin-inline: auto;
+  }
+
+  .pitch .wide {
+    display: none;
+  }
+
+  .pitch .tall {
+    display: block;
+  }
+
+  .pitch-name {
+    --x: var(--tall-x);
+    --y: var(--tall-y);
+  }
+}

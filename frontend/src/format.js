@@ -23,6 +23,13 @@ export function spokenEuros(amount) {
 export const date = (day) =>
   new Date(`${day}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
+/** Write one of the 17 inputs. "input" is its description from the backend. */
+export function writeValue(input, value) {
+  if (input.choices) return input.choices.find((choice) => choice.value === value).label;
+  if (input.key.endsWith("_eur")) return euros(value, 3);
+  return input.step < 1 ? value.toFixed(2) : value.toLocaleString("en-GB");
+}
+
 export const joinWords = (words) =>
   words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
 
