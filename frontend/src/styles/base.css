@@ -1,0 +1,93 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  scrollbar-gutter: stable;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  font: 1.1875rem / 1.4 var(--font);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+h1,
+h2,
+b,
+strong {
+  font-weight: var(--bold);
+}
+
+h1 {
+  font-size: clamp(2.375rem, 4.6vw, 3.875rem);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  font-size: 1.4375rem;
+  line-height: 1.2;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.quiet {
+  color: var(--quiet);
+}
+
+/* Buttons: one "main" on each slide, all others are outlines */
+.main,
+.ghost {
+  min-height: 2.875rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 8px;
+}
+
+.main {
+  min-height: 3rem;
+  padding: 0.625rem 1.625rem;
+  border: 0;
+  background: var(--whiskey-light);
+  color: var(--deep);
+  font-size: 1.25rem;
+  font-weight: var(--bold);
+}
+
+.main[aria-disabled="true"] {
+  background: var(--track);
+  color: var(--quiet);
+  cursor: default;
+}
+
+.ghost {
+  border: 1.5px solid var(--edge);
+  background: none;
+}
+
+/* Movement is short and stops when the computer asks for less of it. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

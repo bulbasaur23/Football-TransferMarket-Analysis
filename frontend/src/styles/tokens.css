@@ -1,0 +1,17 @@
+/* Colours and fonts. What each one is for: design/DESIGN.md */
+:root {
+  --bg: #0e3325;
+  --deep: #08251a;
+  --track: #1f4f3c;
+  --track-edge: #568a72;
+  --edge: #7aa892;
+  --ink: #f8efd9;
+  --quiet: #c3d6c6;
+  --whiskey: #b87333;
+  --whiskey-light: #d9a066;
+  --error: #ffb59f;
+
+  --font: "Libre Franklin Variable", "Franklin Gothic Book", sans-serif;
+  --bold: 700;
+  --move: 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+}

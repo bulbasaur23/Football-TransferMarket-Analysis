@@ -1,0 +1,29 @@
+import { expect, test } from "vitest";
+import { date, enoughDecimals, euros, joinWords, lowerFirst, spokenEuros } from "../format.js";
+
+test.each([
+  [134_312_345, 1, "€134.3m"], [110_000_000, 1, "€110m"], [933_400, 1, "€933k"], [1_000_000, 1, "€1m"],
+  [1_988_082, 2, "€1.99m"], [446_000, 1, "€446k"], [25_000, 1, "€25k"], [0, 1, "€0"],
+  [999_999, 1, "€1m"], [999_400, 1, "€999k"],
+])("%i with %i decimal is %s", (amount, decimals, text) => expect(euros(amount, decimals)).toBe(text));
+
+test("different amounts never look the same", () => {
+  expect(enoughDecimals([134_300_000, 110_000_000])).toBe(1);
+  expect(enoughDecimals([2_000_000, 1_988_082])).toBe(2);
+  expect(enoughDecimals([2_000_000, 2_000_000])).toBe(1); // equal amounts may look equal
+  expect(enoughDecimals([2_000_000, 2_000_001])).toBe(3); // more would not help a reader
+});
+
+test("amounts for screen readers", () => {
+  expect(spokenEuros(134_312_345)).toBe("134.3 million euros");
+  expect(spokenEuros(446_000)).toBe("446 thousand euros");
+  expect(spokenEuros(999_999)).toBe("1 million euros");
+});
+
+test("dates, lists and small letters", () => {
+  expect(date("2026-06-03")).toBe("3 June 2026");
+  expect(joinWords([])).toBe("");
+  expect(joinWords(["goals"])).toBe("goals");
+  expect(joinWords(["goals", "assists", "age"])).toBe("goals, assists and age");
+  expect(lowerFirst("Shots on target")).toBe("shots on target");
+});

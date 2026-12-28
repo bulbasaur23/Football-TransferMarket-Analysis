@@ -1,0 +1,586 @@
+{
+ "period": "Year to June 2026",
+ "inputs": [
+  {
+   "key": "position",
+   "label": "Position",
+   "section": "profile",
+   "help": "The position the player started in most often in the year.",
+   "choices": [
+    {
+     "value": "centre_back",
+     "label": "Centre-back"
+    },
+    {
+     "value": "full_back",
+     "label": "Full-back"
+    },
+    {
+     "value": "midfielder",
+     "label": "Central or defensive midfielder"
+    },
+    {
+     "value": "winger",
+     "label": "Winger or attacking midfielder"
+    },
+    {
+     "value": "striker",
+     "label": "Striker"
+    }
+   ]
+  },
+  {
+   "key": "league",
+   "label": "League",
+   "section": "profile",
+   "help": "The league the player played in. After a move, the one with the most minutes.",
+   "choices": [
+    {
+     "value": "premier_league",
+     "label": "Premier League"
+    },
+    {
+     "value": "la_liga",
+     "label": "La Liga"
+    },
+    {
+     "value": "serie_a",
+     "label": "Serie A"
+    },
+    {
+     "value": "bundesliga",
+     "label": "Bundesliga"
+    },
+    {
+     "value": "ligue_1",
+     "label": "Ligue 1"
+    }
+   ]
+  },
+  {
+   "key": "age",
+   "label": "Age",
+   "section": "profile",
+   "help": "Age in whole years at the end of the season.",
+   "min": 16,
+   "max": 43,
+   "step": 1,
+   "typical": {
+    "all": {
+     "low": 24,
+     "high": 29
+    },
+    "centre_back": {
+     "low": 24,
+     "high": 29
+    },
+    "full_back": {
+     "low": 24,
+     "high": 30
+    },
+    "midfielder": {
+     "low": 24,
+     "high": 29
+    },
+    "striker": {
+     "low": 24,
+     "high": 29
+    },
+    "winger": {
+     "low": 23,
+     "high": 28
+    }
+   }
+  },
+  {
+   "key": "previous_value_eur",
+   "label": "Last year's market value",
+   "section": "profile",
+   "help": "The player's market value at the start of the season, no later than 31 August.",
+   "min": 25000,
+   "max": 200000000,
+   "step": 25000,
+   "typical": {
+    "all": {
+     "low": 3500000,
+     "high": 20000000
+    },
+    "centre_back": {
+     "low": 3500000,
+     "high": 20000000
+    },
+    "full_back": {
+     "low": 3000000,
+     "high": 18500000
+    },
+    "midfielder": {
+     "low": 3500000,
+     "high": 20000000
+    },
+    "striker": {
+     "low": 3500000,
+     "high": 22000000
+    },
+    "winger": {
+     "low": 3500000,
+     "high": 24000000
+    }
+   }
+  },
+  {
+   "key": "mid_season_value_eur",
+   "label": "Mid-season market value",
+   "section": "profile",
+   "help": "The player's last market value between September and February.",
+   "min": 25000,
+   "max": 200000000,
+   "step": 25000,
+   "typical": {
+    "all": {
+     "low": 4000000,
+     "high": 22000000
+    },
+    "centre_back": {
+     "low": 4000000,
+     "high": 20500000
+    },
+    "full_back": {
+     "low": 3000000,
+     "high": 20000000
+    },
+    "midfielder": {
+     "low": 4000000,
+     "high": 21000000
+    },
+    "striker": {
+     "low": 4000000,
+     "high": 25000000
+    },
+    "winger": {
+     "low": 4000000,
+     "high": 25000000
+    }
+   }
+  },
+  {
+   "key": "matches",
+   "label": "Matches",
+   "section": "profile",
+   "help": "Matches played in these five leagues, including as a substitute.",
+   "min": 1,
+   "max": 40,
+   "step": 1,
+   "typical": {
+    "all": {
+     "low": 24,
+     "high": 32
+    },
+    "centre_back": {
+     "low": 21,
+     "high": 32
+    },
+    "full_back": {
+     "low": 23,
+     "high": 32
+    },
+    "midfielder": {
+     "low": 25,
+     "high": 33
+    },
+    "striker": {
+     "low": 26,
+     "high": 33
+    },
+    "winger": {
+     "low": 26,
+     "high": 32
+    }
+   }
+  },
+  {
+   "key": "starts",
+   "label": "Starts",
+   "section": "profile",
+   "help": "Matches in the starting line-up, in these five leagues.",
+   "min": 0,
+   "max": 38,
+   "step": 1,
+   "typical": {
+    "all": {
+     "low": 15,
+     "high": 28
+    },
+    "centre_back": {
+     "low": 17,
+     "high": 29
+    },
+    "full_back": {
+     "low": 16,
+     "high": 28
+    },
+    "midfielder": {
+     "low": 16,
+     "high": 29
+    },
+    "striker": {
+     "low": 13,
+     "high": 25
+    },
+    "winger": {
+     "low": 14,
+     "high": 26
+    }
+   }
+  },
+  {
+   "key": "minutes",
+   "label": "Minutes played",
+   "section": "profile",
+   "help": "Minutes played in these five leagues. At least 900, or ten full matches.",
+   "min": 900,
+   "max": 3420,
+   "step": 1,
+   "typical": {
+    "all": {
+     "low": 1349,
+     "high": 2391
+    },
+    "centre_back": {
+     "low": 1502,
+     "high": 2560
+    },
+    "full_back": {
+     "low": 1434,
+     "high": 2450
+    },
+    "midfielder": {
+     "low": 1429,
+     "high": 2488
+    },
+    "striker": {
+     "low": 1198,
+     "high": 2191
+    },
+    "winger": {
+     "low": 1258,
+     "high": 2222
+    }
+   }
+  },
+  {
+   "key": "team_points_per_match",
+   "label": "Team points per match",
+   "section": "profile",
+   "help": "Average points the team took in the matches this player appeared in.",
+   "min": 0,
+   "max": 3,
+   "step": 0.01,
+   "typical": {
+    "all": {
+     "low": 1.09,
+     "high": 1.73
+    },
+    "centre_back": {
+     "low": 1.09,
+     "high": 1.77
+    },
+    "full_back": {
+     "low": 1.13,
+     "high": 1.76
+    },
+    "midfielder": {
+     "low": 1.08,
+     "high": 1.68
+    },
+    "striker": {
+     "low": 1.07,
+     "high": 1.71
+    },
+    "winger": {
+     "low": 1.09,
+     "high": 1.7
+    }
+   }
+  },
+  {
+   "key": "goals_per_90",
+   "label": "Goals per 90",
+   "section": "attacking",
+   "help": "Goals for every 90 minutes played, penalties included.",
+   "min": 0,
+   "max": 1.6,
+   "step": 0.01,
+   "typical": {
+    "all": {
+     "low": 0.03,
+     "high": 0.2
+    },
+    "centre_back": {
+     "low": 0.0,
+     "high": 0.07
+    },
+    "full_back": {
+     "low": 0.0,
+     "high": 0.08
+    },
+    "midfielder": {
+     "low": 0.03,
+     "high": 0.12
+    },
+    "striker": {
+     "low": 0.24,
+     "high": 0.5
+    },
+    "winger": {
+     "low": 0.08,
+     "high": 0.27
+    }
+   }
+  },
+  {
+   "key": "assists_per_90",
+   "label": "Assists per 90",
+   "section": "attacking",
+   "help": "Assists for every 90 minutes played.",
+   "min": 0,
+   "max": 0.9,
+   "step": 0.01,
+   "typical": {
+    "all": {
+     "low": 0.0,
+     "high": 0.14
+    },
+    "centre_back": {
+     "low": 0.0,
+     "high": 0.05
+    },
+    "full_back": {
+     "low": 0.03,
+     "high": 0.14
+    },
+    "midfielder": {
+     "low": 0.03,
+     "high": 0.13
+    },
+    "striker": {
+     "low": 0.04,
+     "high": 0.17
+    },
+    "winger": {
+     "low": 0.07,
+     "high": 0.21
+    }
+   }
+  },
+  {
+   "key": "shots_per_90",
+   "label": "Shots per 90",
+   "section": "attacking",
+   "help": "All shots for every 90 minutes played, penalties included.",
+   "min": 0,
+   "max": 7.5,
+   "step": 0.01,
+   "typical": {
+    "all": {
+     "low": 0.56,
+     "high": 1.86
+    },
+    "centre_back": {
+     "low": 0.33,
+     "high": 0.73
+    },
+    "full_back": {
+     "low": 0.36,
+     "high": 0.83
+    },
+    "midfielder": {
+     "low": 0.67,
+     "high": 1.32
+    },
+    "striker": {
+     "low": 2.08,
+     "high": 2.98
+    },
+    "winger": {
+     "low": 1.15,
+     "high": 2.23
+    }
+   }
+  },
+  {
+   "key": "shots_on_target_per_90",
+   "label": "Shots on target per 90",
+   "section": "attacking",
+   "help": "Shots that were goals or needed a save, for every 90 minutes played.",
+   "min": 0,
+   "max": 3.1,
+   "step": 0.01,
+   "typical": {
+    "all": {
+     "low": 0.15,
+     "high": 0.66
+    },
+    "centre_back": {
+     "low": 0.06,
+     "high": 0.22
+    },
+    "full_back": {
+     "low": 0.07,
+     "high": 0.25
+    },
+    "midfielder": {
+     "low": 0.16,
+     "high": 0.41
+    },
+    "striker": {
+     "low": 0.77,
+     "high": 1.26
+    },
+    "winger": {
+     "low": 0.34,
+     "high": 0.84
+    }
+   }
+  },
+  {
+   "key": "crosses_per_90",
+   "label": "Crosses per 90",
+   "section": "attacking",
+   "help": "Balls played into the box from wide, for every 90 minutes.",
+   "min": 0,
+   "max": 13.5,
+   "step": 0.01,
+   "typical": {
+    "all": {
+     "low": 0.33,
+     "high": 2.74
+    },
+    "centre_back": {
+     "low": 0.07,
+     "high": 0.46
+    },
+    "full_back": {
+     "low": 1.62,
+     "high": 3.28
+    },
+    "midfielder": {
+     "low": 0.41,
+     "high": 2.2
+    },
+    "striker": {
+     "low": 0.18,
+     "high": 0.92
+    },
+    "winger": {
+     "low": 1.81,
+     "high": 4.33
+    }
+   }
+  },
+  {
+   "key": "fouls_won_per_90",
+   "label": "Fouls won per 90",
+   "section": "attacking",
+   "help": "Times the player was fouled, for every 90 minutes.",
+   "min": 0,
+   "max": 5.5,
+   "step": 0.01,
+   "typical": {
+    "all": {
+     "low": 0.62,
+     "high": 1.49
+    },
+    "centre_back": {
+     "low": 0.39,
+     "high": 0.88
+    },
+    "full_back": {
+     "low": 0.6,
+     "high": 1.25
+    },
+    "midfielder": {
+     "low": 0.78,
+     "high": 1.5
+    },
+    "striker": {
+     "low": 0.9,
+     "high": 1.79
+    },
+    "winger": {
+     "low": 0.81,
+     "high": 1.73
+    }
+   }
+  },
+  {
+   "key": "interceptions_per_90",
+   "label": "Interceptions per 90",
+   "section": "defending",
+   "help": "Opponent passes cut out, for every 90 minutes.",
+   "min": 0,
+   "max": 4.5,
+   "step": 0.01,
+   "typical": {
+    "all": {
+     "low": 0.44,
+     "high": 1.12
+    },
+    "centre_back": {
+     "low": 0.88,
+     "high": 1.33
+    },
+    "full_back": {
+     "low": 0.72,
+     "high": 1.23
+    },
+    "midfielder": {
+     "low": 0.69,
+     "high": 1.2
+    },
+    "striker": {
+     "low": 0.12,
+     "high": 0.34
+    },
+    "winger": {
+     "low": 0.36,
+     "high": 0.79
+    }
+   }
+  },
+  {
+   "key": "tackles_won_per_90",
+   "label": "Tackles won per 90",
+   "section": "defending",
+   "help": "Tackles that won the ball for the team, for every 90 minutes.",
+   "min": 0,
+   "max": 4.2,
+   "step": 0.01,
+   "typical": {
+    "all": {
+     "low": 0.65,
+     "high": 1.24
+    },
+    "centre_back": {
+     "low": 0.71,
+     "high": 1.14
+    },
+    "full_back": {
+     "low": 0.95,
+     "high": 1.46
+    },
+    "midfielder": {
+     "low": 0.86,
+     "high": 1.42
+    },
+    "striker": {
+     "low": 0.24,
+     "high": 0.62
+    },
+    "winger": {
+     "low": 0.63,
+     "high": 1.17
+    }
+   }
+  }
+ ]
+}

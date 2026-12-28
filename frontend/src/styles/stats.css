@@ -1,0 +1,88 @@
+/* The Stats slide */
+.stats-top {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.live {
+  text-align: end;
+}
+
+.live strong {
+  display: block;
+  color: var(--whiskey-light);
+  font-size: 3.125rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 3.5rem;
+}
+
+.stats h2 {
+  margin-block-end: 0.5rem;
+  padding-block-end: 0.625rem;
+  border-block-end: 1px solid var(--track);
+  font-size: 1.3125rem;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(1.5625rem, auto) 1.375rem;
+  align-items: center;
+  min-height: 3.375rem;
+  color: var(--quiet);
+  font-size: 1.125rem;
+}
+
+.field > span:first-child {
+  overflow-wrap: anywhere; /* long names must not run into the number when text is enlarged */
+}
+
+.rail {
+  grid-area: 2 / 1 / auto / -1;
+  height: 8px;
+  border-radius: 9px;
+  background: var(--track);
+  box-shadow: inset 0 0 0 1px var(--track-edge);
+}
+
+.waiting .rail,
+.shapes i {
+  animation: pulse 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (min-width: 60.01em) and (max-width: 75em) {
+  .stats {
+    column-gap: 1.875rem;
+  }
+}
+
+@media (max-width: 60em) {
+  .live {
+    display: none; /* the top bar shows it */
+  }
+
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.875rem;
+  }
+
+  .field {
+    grid-template-rows: minmax(2.75rem, auto) 2.75rem;
+    min-height: 5.5rem;
+    font-size: 1.1875rem;
+  }
+}
