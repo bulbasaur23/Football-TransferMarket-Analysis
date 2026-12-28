@@ -2,6 +2,8 @@
 
 FootStatsEval predicts the market value of a football player from 17 numbers, such as age, minutes and goals. You can pick one of 1,483 real players or set your own stats.
 
+**Try it online: [footstatseval.onrender.com](https://footstatseval.onrender.com).** The free host puts the website to sleep after 15 minutes without visitors, so the first visit can take about a minute.
+
 ![The Value page: Bukayo Saka, predicted value €134.3m, with the label Undervalued and a chart of his value over the year](docs/images/value.png)
 
 ## What it does
@@ -131,7 +133,7 @@ There are 526 tests for the data, the models and the backend, which take about t
 
 ## Put it online
 
-The pages and the backend can run together from one address, for example on [Render](https://render.com/). First build the pages, and then make the package:
+The pages and the backend can run together from one address, for example on [Render](https://render.com/), which runs the online version. First build the pages, and then make the package:
 
 ```powershell
 npm.cmd --prefix frontend run build
@@ -176,7 +178,7 @@ The font is Libre Franklin, under the [SIL Open Font License](frontend/public/li
 ## What it cannot do
 
 - **It knows only five leagues:** Premier League, La Liga, Serie A, Bundesliga and Ligue 1. There are no goalkeepers, and real players need at least 900 minutes.
-- **It is not live.** The values are from June 2026 at the latest.
+- **It does not update by itself.** The values are from June 2026 at the latest.
 - **It leans on earlier market values.** It cannot see injuries, contracts, reputation or potential.
 - **Expensive players are harder.** From €50m up, the average error in the test was €11.1m.
 - **Labels lean by price.** Expensive players are called overvalued more often, and cheap ones undervalued.

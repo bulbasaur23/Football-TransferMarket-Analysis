@@ -9,7 +9,7 @@ The website is the **frontend**: the part that visitors see and click. The [back
 | Tool | What it does |
 |---|---|
 | **React** | Draws the page again whenever something it remembers changes, such as a stat |
-| **Vite** | Runs the website on your computer, and passes questions on to the backend |
+| **Vite** | Runs the website on your computer, and passes questions on to the backend. It also builds the pages for the online version |
 | **Downshift** | Makes the player search work well with a keyboard |
 | **Plain CSS** | Colours, sizes and layout |
 
@@ -74,7 +74,7 @@ The words next to it use the same number, written as "€134.3m".
 |---|---|
 | The backend is not running | Shows the command that starts it, and "Try again" |
 | It stops in the middle | Keeps the stats, and marks the old prediction "Not updated" |
-| It doesn't answer | Gives up after 10 seconds and says so. An online version waits 30 seconds, because a free host is slower |
+| It doesn't answer | Gives up after 10 seconds and says so. The online version waits 30 seconds, because a free host is slower |
 | A name is not in the list | Suggests another spelling and says who is in the list |
 
 The page checks numbers to help the visitor. The backend checks them again, because anyone can send it a request without using the page.
@@ -100,7 +100,7 @@ The list was right for Saka, and loading Blas worked. **Only together did they b
 
 - It has not been tried on a real phone, with a screen reader, or in Firefox or Safari.
 - Nobody outside the project has tested it.
-- It runs only on your own computer. It is not on the internet.
+- The [online version](https://footstatseval.onrender.com) runs on a free host. It sleeps after 15 minutes without visitors, and then needs about a minute to wake up.
 - Reloading the page clears the stats, because nothing is saved.
 - With very large text on a small phone, a few long names are cut off.
 
