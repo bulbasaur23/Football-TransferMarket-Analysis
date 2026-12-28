@@ -129,6 +129,7 @@ The question, the player search and a football pitch. Each player is one dot, in
 | Enter while several match and none is highlighted | The list stays open |
 | Name not in the list | The same words as on the Stats slide |
 | No player list | "The player list is missing. Set the stats yourself." |
+| No form either | "The backend has to run first." or "The server had a problem.", because then nobody can set stats |
 
 ## Every state and its words
 
@@ -139,7 +140,7 @@ The question, the player search and a football pitch. Each player is one dot, in
 | Nothing set | "Find a player". "Optional. A player fills in all the stats, or you can set them yourself." "0 of 17". "Set all 17 stats to get a prediction." |
 | Some set | "Still needed: ..." with up to four names. If more are missing: three names and how many more |
 | Typing | "2 players found". If stats are already set: "Picking a player replaces the stats you have set." |
-| Name not in the list | "... is not in our list. Players need at least 900 minutes in the year to June 2026. You can still predict without a player." |
+| Name not in the list | "... is not in our list. A shorter name or another spelling may help. The list has outfield players from the top five leagues with at least 900 minutes in the year to June 2026. You can still predict without a player." |
 | Name typed but not chosen, although the list has it | "Pick a player from the list, or keep going without one." |
 | Player chosen | "Arsenal, winger, 24 years old. Stats from the year to June 2026." |
 | Name changed afterwards | The link to the player goes, the numbers stay |
@@ -161,7 +162,7 @@ The question, the player search and a football pitch. Each player is one dot, in
 | `labelled` | "Bukayo Saka, predicted value". Undervalued, Fairly valued or Overvalued. "Transfermarkt said €110m on 3 June 2026, €24.3m less than predicted." |
 | `hypothetical` | The dashed tag. "Made-up stats get no label." Reset button |
 | `no_name` | "No label. Pick a player to compare with a real market value." |
-| `unknown_name` | "No label. ... is not in our list. Players need at least 900 minutes in the year to June 2026." |
+| `unknown_name` | "No label. ... is not in our list. A shorter name or another spelling may help. The list has outfield players from the top five leagues with at least 900 minutes in the year to June 2026." |
 | `unknown_name`, but the list has that name | "No label. Pick a player from the list to get a label." |
 | `no_recorded_value` | "No label. We have no market value for ... from summer 2026." |
 | Warning `outside_seen_range` or `few_examples` | "This prediction is less certain", with the backend's reason inside |
@@ -190,6 +191,7 @@ Every label has "Not a buying tip" under it. It explains that the prediction res
 |---|---|
 | Page is loading | "Loading players", empty tracks, no controls |
 | Player is loading | "Loading Cole Palmer's stats" |
+| Another player is chosen | The old result goes at once, on every slide. The new player may stand in the old list with their real value |
 | Prediction is updating | The old number fades and says "Updating". **The old label and recorded value go at once** |
 | First prediction is loading | "Working out the value" with empty shapes |
 | First prediction fails | "No prediction yet" with the reason, such as "The server had a problem." or "Fix the minutes first." |

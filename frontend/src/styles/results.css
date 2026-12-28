@@ -5,6 +5,7 @@
   font-size: 1.5rem;
   line-height: 1.3;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .value h1 {

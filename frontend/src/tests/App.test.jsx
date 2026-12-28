@@ -104,6 +104,8 @@ test.each([["nothing answers", refused], ["Vite answers for it", nothingThere]])
     expect(alert.textContent).toContain("The backend isn't running. Start it in the project folder, then try again.");
     expect(within(alert).getByText(COMMAND)).toBeTruthy();
     expect(screen.queryByPlaceholderText("Not set")).toBeNull();
+    await userEvent.click(tab("Stats"));
+    expect(document.querySelector("#about-player").textContent).toBe("The backend has to run first.");
     await userEvent.click(tab("Value"));
     expect(screen.getByText("The backend has to run first.")).toBeTruthy();
 

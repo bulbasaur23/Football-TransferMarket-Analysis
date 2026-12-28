@@ -9,10 +9,10 @@ import PlayerSearch, { usePlayerSearch } from "./PlayerSearch.jsx";
 
 /**
  * The player search and the 17 inputs in three groups. "players" and "listLoading" are for the search.
- * "stats" is what useStats returns. "number" is what stands at the top right, as { title, text, old }.
+ * "noForm" says why the inputs are missing, if they are. "stats" is what useStats returns. "number" is what stands at the top right, as { title, text, old }.
  * "clash" is a number that doesn't fit the others, as { key, text }.
  */
-export default function StatsSlide({ status, options, players, listLoading, stats, number, clash, onReset, onClear }) {
+export default function StatsSlide({ status, noForm, options, players, listLoading, stats, number, clash, onReset, onClear }) {
   const { player, real, name, inputs, loading } = stats;
   const [message, setMessage] = useState({}); // the last thing the form said about an input
   const [typing, setTyping] = useState(null); // the box somebody is typing in, as { key, text }
@@ -60,6 +60,7 @@ export default function StatsSlide({ status, options, players, listLoading, stat
   /** The line under the name. */
   function aboutName() {
     if (loading) return loadingPlayer(loading.name);
+    if (!options && !waiting) return noForm;
     if (changed.length) return describeChanges(changed, inputs, real, options);
     if (player) return playerLine(player.clubs, inputs.position, inputs.age);
     if (search.isOpen) return ""; // the list has its own text

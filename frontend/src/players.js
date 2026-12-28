@@ -13,6 +13,9 @@ export function cleanName(name) {
     .replace(/\s+/g, " ");
 }
 
+/** Return the name in a text without the spaces around it, or "" if there is no letter or number in it. */
+export const nameIn = (text) => (/[\p{L}\p{N}]/u.test(text) ? text.trim() : "");
+
 /** Return the players whose name contains the text. Names with a word that starts with it come first. */
 export function findPlayers(players, text) {
   const wanted = cleanName(text);

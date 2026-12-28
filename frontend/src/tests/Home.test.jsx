@@ -96,7 +96,7 @@ test("a name that isn't in the list is explained", async () => {
   await openHome();
   await userEvent.type(search(), "Marco Bellini");
   expect(screen.getByText("Marco Bellini is not in our list.")).toBeTruthy();
-  expect(screen.getByText(/Players need at least 900 minutes in the year to June 2026\. You can still predict without a player\./)).toBeTruthy();
+  expect(screen.getByText(/A shorter name or another spelling may help\. The list has outfield players from the top five leagues with at least 900 minutes in the year to June 2026\. You can still predict without a player\./)).toBeTruthy();
 });
 
 test("a long list shows the first fifty and says so", async () => {
@@ -113,6 +113,15 @@ test("while the players load, the search waits", () => {
   render(<App />);
   expect(search().disabled).toBe(true);
   expect(search().placeholder).toBe("Loading players");
+});
+
+test.each([
+  ["The backend has to run first.", refused], ["The server had a problem.", failure(500, "server_error")],
+])("without the form, the page doesn't ask anyone to set stats: %s", async (reason, answer) => {
+  useBackend({ "/api/options": answer, "/api/players": answer });
+  render(<StrictMode><App /></StrictMode>);
+  expect(await screen.findByText(reason)).toBeTruthy();
+  expect(screen.queryByText("The player list is missing. Set the stats yourself.")).toBeNull();
 });
 
 test("without the player list, the opening page points to the stats", async () => {
@@ -333,4 +342,11 @@ test("with stats set, a long list still says that it is cut", async () => {
   await userEvent.type(search(), "player");
   expect(screen.getByText("80 players found. These are the first 50.")).toBeTruthy();
   expect(screen.getByText("Picking a player replaces the stats you have set.")).toBeTruthy();
+});
+
+test("a sign without a letter starts no search", async () => {
+  await openHome();
+  await userEvent.type(search(), "!");
+  expect(search().getAttribute("aria-expanded")).toBe("false");
+  expect(document.body.textContent).not.toContain("is not in our list");
 });

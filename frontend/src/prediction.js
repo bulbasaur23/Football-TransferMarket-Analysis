@@ -1,6 +1,7 @@
 // Ask the backend for a prediction whenever the stats change, and know whether an answer still fits.
 import { useEffect, useState } from "react";
 import { predict } from "./api.js";
+import { nameIn } from "./players.js";
 import { ALL_INPUTS } from "./text.js";
 
 const PAUSE = 200; // milliseconds without a change before the backend is asked, so that dragging doesn't flood it
@@ -8,7 +9,8 @@ const PAUSE = 200; // milliseconds without a change before the backend is asked,
 /**
  * The prediction for the stats on the page. "complete": all inputs are set. "ready": they also fit together.
  * In the answer:
- * - "result" is the last { question, answer, player }, also an old one, or null
+ * - "result" is the last { question, answer, player }, also an old one, or null. It goes as soon as another player
+ *   is chosen, because that player may stand in the old list of similar players with their real market value.
  * - "current" is true only if it was made for exactly these stats and this player. Only then there may be a label.
  * - "waiting" is true while an answer is on its way
  * - "error" is why there is no answer to this question
@@ -20,13 +22,16 @@ export function usePrediction(stats, complete, ready) {
 
   const { inputs, player } = stats;
   const playerId = player?.id ?? null;
-  const name = playerId ? null : stats.name.trim() || null; // the backend only looks whether there is a name
+  const name = playerId ? null : nameIn(stats.name) || null; // the backend only looks whether there is a name
   const question = { inputs, playerId, hasName: Boolean(name) };
   const current = ready && isSame(last?.question, question);
   const failed = ready && isSame(failure?.question, question);
+  const chosenId = stats.loading?.id ?? playerId; // the newest choice, also while the stats are on their way
+  const isOther = chosenId !== null && chosenId !== last?.question.playerId;
 
   useEffect(() => {
-    if (!complete) setLast(null);
+    const isReplaced = playerId !== null && last?.question.playerId !== playerId; // the other player has loaded
+    if (!complete || isReplaced) setLast(null); // so an edited name can't bring the old result back
     if (!complete || current) setFailure(null);
     else if (!failed) setFailure((before) => before && { error: before.error }); // the same question may be asked again later
     if (!ready || current || failed) return;
@@ -47,7 +52,7 @@ export function usePrediction(stats, complete, ready) {
   }, [complete, ready, current, failed, inputs, playerId, question.hasName]);
 
   return {
-    result: complete ? last : null,
+    result: complete && !isOther ? last : null,
     current,
     waiting: Boolean(stats.loading) || (ready && !current && !failed),
     error: failed ? failure.error : null,

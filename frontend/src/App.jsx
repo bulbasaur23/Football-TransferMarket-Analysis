@@ -11,10 +11,10 @@ import ValueSlide, { amountsOf, resultTitle, resultWord } from "./components/Val
 import WhySlide from "./components/WhySlide.jsx";
 import { spokenEuros } from "./format.js";
 import { describeInputs, firstClash } from "./inputs.js";
-import { findPlayers } from "./players.js";
+import { findPlayers, nameIn } from "./players.js";
 import { refusedInput, usePrediction } from "./prediction.js";
 import {
-  ALL_INPUTS, BUTTONS, EMPTY, fixFirst, FORM, missingCount, PAGE, setCount, SIMILAR as SIMILAR_TEXT, SITE_NAME,
+  ALL_INPUTS, BUTTONS, EMPTY, fixFirst, FORM, missingCount, PAGE, SEARCH, setCount, SIMILAR as SIMILAR_TEXT, SITE_NAME,
   SLIDES, spokenResult, stillNeeded,
 } from "./text.js";
 
@@ -50,6 +50,7 @@ export default function App() {
   let whyNot = null;
   if (clash) whyNot = fixFirst(clash.key);
   else if (prediction.error) whyNot = prediction.error.code === "backend_off" ? EMPTY.backendOff : EMPTY.serverError;
+  const noForm = form.problem === "backend_off" ? EMPTY.backendOff : EMPTY.serverError; // why the form is missing
   const old = { word: prediction.waiting ? FORM.updating : FORM.notUpdated, reason: prediction.waiting ? null : whyNot };
 
   // The button that was pressed may go away, so the focus moves to the page or slide.
@@ -110,7 +111,7 @@ export default function App() {
   const isReal = ["labelled", "no_recorded_value"].includes(comparison?.status);
   const realPlayer = isReal ? result.player.name : null;
 
-  const typedName = stats.player ? "" : stats.name.trim();
+  const typedName = stats.player ? "" : nameIn(stats.name);
   const listed = findPlayers(form.players, typedName).length > 0;
 
   function drawSlide(slide, index) {
@@ -118,6 +119,7 @@ export default function App() {
       return (
         <StatsSlide
           status={pageLoading ? "loading" : form.options ? "ready" : form.problem}
+          noForm={noForm}
           options={form.options}
           players={form.players}
           listLoading={form.loading}
@@ -163,7 +165,7 @@ export default function App() {
       );
     }
     let reason = missing.length === ALL_INPUTS.length ? EMPTY.nothingSet : missingCount(missing.length);
-    if (!form.options) reason = form.problem === "backend_off" ? EMPTY.backendOff : EMPTY.serverError;
+    if (!form.options) reason = noForm;
     return (
       <EmptySlide
         slide={slide}
@@ -205,6 +207,7 @@ export default function App() {
             <Home
               players={form.players}
               loading={form.loading}
+              noList={form.options ? SEARCH.listMissing : noForm}
               hasStats={missing.length < ALL_INPUTS.length}
               onChoose={choosePlayer}
               onOwnStats={() => showAndFocus(STATS)}

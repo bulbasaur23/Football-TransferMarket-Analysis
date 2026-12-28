@@ -163,7 +163,7 @@ test("without the player, there is no label, and the reason depends on the name"
   await settled();
   await userEvent.click(tab("Value"));
   expect(title()).toBe("Marco Bellini, predicted value €134.3m");
-  says("Marco Bellini is not in our list. Players need at least 900 minutes in the year to June 2026.");
+  says("Marco Bellini is not in our list. A shorter name or another spelling may help. The list has outfield players from the top five leagues with at least 900 minutes in the year to June 2026.");
   expect(questions(backend)).toHaveLength(3); // the letters after the first one change nothing
 
   await userEvent.click(tab("Stats"));
@@ -344,11 +344,43 @@ test("while another player loads the label is away, and it returns when that fai
   await openValue({ "/api/players/4": () => new Promise((_, reject) => { fail = reject; }) });
   await userEvent.click(button("FootStatsEval"));
   await userEvent.type(screen.getByRole("combobox", { name: "Find a player" }), "palmer{Enter}");
-  says("Updating");
+  says("Loading");
   await expectNoTrace();
   await userEvent.click(tab("Value"));
   await act(async () => fail(new TypeError("Failed to fetch")));
   says("Undervalued");
+});
+
+test("a chosen similar player never stands in the old list with their real market value", async () => {
+  const palmer = { ...SAKA, id: 4, name: "Cole Palmer" }; // first in Saka's list, with €90m
+  const backend = await openValue({ "/api/players/4": json(palmer) });
+  await userEvent.click(tab("Similar"));
+  expect(slide("Similar").textContent).toContain("€90m");
+  backend.change({ "/api/predict": noAnswer });
+  await userEvent.click(button("Use Cole Palmer's stats"));
+  await waitFor(() => expect(screen.getByRole("combobox", { name: "Find a player, optional" }).value).toBe("Cole Palmer"));
+  const editName = () => userEvent.type(screen.getByRole("combobox", { name: "Find a player, optional" }), "{End}{Backspace}{Tab}");
+  for (const step of [null, () => write("Goals", "0.1"), editName]) {
+    await userEvent.click(tab("Stats"));
+    await step?.();
+    for (const name of ["Similar", "Value", "Why", "Stats"]) {
+      await userEvent.click(tab(name));
+      expect(document.body.innerHTML).not.toMatch(/€90m|€134\.3m|Bukayo Saka/); // also nothing of the player before
+    }
+  }
+});
+
+test("a sign without a letter is not a name", async () => {
+  const backend = await openValue();
+  await userEvent.click(tab("Stats"));
+  const name = screen.getByRole("combobox", { name: "Find a player, optional" });
+  await userEvent.clear(name);
+  await userEvent.type(name, "'");
+  await userEvent.click(tab("Value"));
+  await settled();
+  expect(title()).toBe("Predicted value €134.3m");
+  says("Pick a player to compare with a real market value.");
+  expect(questions(backend).at(-1).player_name).toBeNull();
 });
 
 test("a screen reader hears the new prediction after a pause", async () => {

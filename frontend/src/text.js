@@ -118,6 +118,9 @@ export const setCount = (set) => `${set} of ${ALL_INPUTS.length}`;
 
 // Setting the stats
 const PERIOD = "the year to June 2026";
+const NOT_FOUND =
+  "A shorter name or another spelling may help. " +
+  `The list has outfield players from the top five leagues with at least 900 minutes in ${PERIOD}.`;
 const inputName = (key) => lowerFirst(INPUT_NAMES[key]);
 
 export const FORM = {
@@ -194,7 +197,7 @@ export const firstPlayers = (count, shown) =>
 export const loadingPlayer = (player) => `Loading ${player}'s stats`;
 export const unknownPlayer = (name) => ({
   title: `${name} is not in our list.`,
-  text: `Players need at least 900 minutes in ${PERIOD}. You can still predict without a player.`,
+  text: `${NOT_FOUND} You can still predict without a player.`,
 });
 export const playerLine = (clubs, position, age) =>
   `${clubs.join(" and ")}, ${POSITIONS[position].one}, ${age} years old. Stats from ${PERIOD}.`;
@@ -212,7 +215,7 @@ export const VERDICT = {
   none: "No label",
   noName: "Pick a player to compare with a real market value.",
   notChosen: "Pick a player from the list to get a label.",
-  unknownName: (name) => `${name} is not in our list. Players need at least 900 minutes in ${PERIOD}.`,
+  unknownName: (name) => `${name} is not in our list. ${NOT_FOUND}`,
   noRecordedValue: (player) => `We have no market value for ${player} from summer 2026.`,
   lessCertain: "This prediction is less certain",
   notATip: "Not a buying tip",

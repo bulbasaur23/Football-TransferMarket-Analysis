@@ -91,6 +91,12 @@ h2 {
   cursor: default;
 }
 
+@media (forced-colors: active) {
+  .main {
+    border: 1.5px solid; /* the background is gone in this mode */
+  }
+}
+
 .ghost {
   border: 1.5px solid var(--edge);
   background: none;

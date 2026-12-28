@@ -39,7 +39,7 @@ test.each([
   [text.VERDICT.recorded("€110m", "3 June 2026", "€24.3m", -1), "Transfermarkt said €110m on 3 June 2026, €24.3m less than predicted."],
   [text.VERDICT.recorded("€110m", "3 June 2026", "€2m", 1), "Transfermarkt said €110m on 3 June 2026, €2m more than predicted."],
   [text.VERDICT.recorded("€110m", "3 June 2026", null, 1), "Transfermarkt said €110m on 3 June 2026, almost exactly as predicted."],
-  [text.VERDICT.unknownName("Marco Bellini"), "Marco Bellini is not in our list. Players need at least 900 minutes in the year to June 2026."],
+  [text.VERDICT.unknownName("Marco Bellini"), "Marco Bellini is not in our list. A shorter name or another spelling may help. The list has outfield players from the top five leagues with at least 900 minutes in the year to June 2026."],
   [text.WHY.title("earlier_values"), "Earlier market values move this prediction most"],
   [text.WHY.title("age"), "Age moves this prediction most"],
   [text.WHY.summary("Bukayo Saka", "earlier_values", 1, "€111.1m", "winger"), "For Bukayo Saka, they add €111.1m compared with a typical winger."],

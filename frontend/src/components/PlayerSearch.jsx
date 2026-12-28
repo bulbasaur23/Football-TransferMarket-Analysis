@@ -1,6 +1,6 @@
 import { useCombobox } from "downshift";
 import { useEffect, useRef } from "react";
-import { cleanName, findPlayers } from "../players.js";
+import { findPlayers, nameIn } from "../players.js";
 import { firstPlayers, playerDetails, playersFound, SEARCH, unknownPlayer } from "../text.js";
 
 const LONGEST_LIST = 50;
@@ -28,7 +28,7 @@ export function usePlayerSearch({ players, text, chosen, onText, onChoose }) {
   });
   // Typed letters are stored at once. The library reports them later, and fast typing would lose some.
   const onChange = (event) => onText(event.target.value);
-  return { ...box, text, chosen, matches: cleanName(text) ? matches : null, listed, onChange, active: listed[box.highlightedIndex] };
+  return { ...box, text, chosen, matches: nameIn(text) ? matches : null, listed, onChange, active: listed[box.highlightedIndex] };
 }
 
 /** Change some habits of the library's search box. */
@@ -43,7 +43,7 @@ function adjust(before, type, changes, players, chosen) {
   }
   if (type === InputClick) next.isOpen = true;
   if (type === InputKeyDownEnter && before.highlightedIndex < 0) next.isOpen = before.isOpen; // nobody to pick yet
-  if (!cleanName(next.inputValue)) next.isOpen = false;
+  if (!nameIn(next.inputValue)) next.isOpen = false;
 
   // A single match is always ready for Enter.
   const single = next.isOpen && findPlayers(players, next.inputValue).length === 1;
