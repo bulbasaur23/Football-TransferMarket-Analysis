@@ -4,12 +4,14 @@ Run from the project folder, after backend.train:  python -m uvicorn backend.api
 """
 
 from contextlib import asynccontextmanager
+from threading import Lock
 
 import pandas as pd
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.exceptions import HTTPException
+from starlette.staticfiles import StaticFiles
 
 from backend.api.schemas import CHOICES, INPUT_TEXT, STEPS, PredictRequest, explain_errors
 from backend.api.service import Service
@@ -17,11 +19,18 @@ from backend.build_data import ARTIFACTS
 from backend.data.build_table import LIMITS
 
 PERIOD = "Year to June 2026"
+LONGEST_REQUEST = 10_000  # bytes. The form sends less than 1,000
+
+one_at_a_time = Lock()  # a small server stays quick enough to answer health checks
 
 routes = APIRouter(prefix="/api")
 
 
-def create_app(folder=ARTIFACTS):
+def create_app(folder=ARTIFACTS, pages=None):
+    """Return the backend. With "pages", the folder of the built website, it also serves the website itself."""
+    if pages and not (pages / "index.html").exists():
+        raise RuntimeError(f"{pages} has no pages. Run this first: npm.cmd --prefix frontend run build")
+
     @asynccontextmanager
     async def load_files(app):
         """Read the saved models and players once, when the server starts."""
@@ -30,8 +39,12 @@ def create_app(folder=ARTIFACTS):
         yield
 
     app = FastAPI(title="Football market value", lifespan=load_files)
+    app.add_middleware(RefuseLongRequests)
     app.include_router(routes)
-    app.add_api_route("/", open_docs, include_in_schema=False)
+    if pages:
+        app.mount("/", StaticFiles(directory=pages, html=True))
+    else:
+        app.add_api_route("/", open_docs, include_in_schema=False)
     app.add_exception_handler(RequestValidationError, answer_wrong_input)
     app.add_exception_handler(HTTPException, answer_bad_request)
     app.add_exception_handler(Exception, answer_crash)
@@ -47,7 +60,7 @@ def open_docs():
 
 
 @routes.get("/health")
-def health():
+async def health():
     return {"status": "ok"}
 
 
@@ -75,7 +88,8 @@ def one_player(player_id: int, request: Request):
 
 @routes.post("/predict")
 def predict(asked: PredictRequest, request: Request):
-    return request.app.state.service.predict(asked.player_id, asked.player_name, asked.inputs.model_dump())
+    with one_at_a_time:
+        return request.app.state.service.predict(asked.player_id, asked.player_name, asked.inputs.model_dump())
 
 
 # Form description
@@ -105,6 +119,29 @@ def typical_ranges(table, name):
                 for end, share in (("low", 0.25), ("high", 0.75))}
         for group, values in groups.items()
     }
+
+
+# Protection
+
+
+class RefuseLongRequests:
+    """Stop reading a request that is far too long, before it fills the memory."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        size = 0
+
+        async def receive_and_count():
+            nonlocal size
+            message = await receive()
+            size += len(message.get("body", b""))
+            if size > LONGEST_REQUEST:
+                raise HTTPException(413, "This request is too long")
+            return message
+
+        await self.app(scope, receive_and_count, send)
 
 
 # Errors, always in the same shape

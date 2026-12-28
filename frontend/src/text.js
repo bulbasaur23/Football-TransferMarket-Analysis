@@ -80,10 +80,26 @@ export const HOME = {
     `Each dot is one of our ${players.toLocaleString("en-GB")} players, placed by position. The exact spot is random.`,
 };
 
-// Problems with the backend
+// Problems with the backend. A visitor to the online website can't start it, so the words are different there.
+export function wordsAboutBackend(online) {
+  if (online) {
+    return {
+      backend_off: { title: "The website isn't answering.", text: "It may be waking up. Wait a minute, then try again." },
+      backend_stopped: { title: "The website stopped answering.", text: "Your stats are safe. Wait a minute, then try again." },
+      noAnswer: "The website isn't answering.",
+    };
+  }
+  return {
+    backend_off: { title: "The backend isn't running.", text: "Start it in the project folder, then try again.", showCommand: true },
+    backend_stopped: { title: "The backend stopped answering.", text: "Your stats are safe. Start it again, then try again.", showCommand: true },
+    noAnswer: "The backend has to run first.",
+  };
+}
+
+const { noAnswer, ...BACKEND_NOTICES } = wordsAboutBackend(import.meta.env.PROD); // only the online website is a built one
+
 export const NOTICES = {
-  backend_off: { title: "The backend isn't running.", text: "Start it in the project folder, then try again.", showCommand: true },
-  backend_stopped: { title: "The backend stopped answering.", text: "Your stats are safe. Start it again, then try again.", showCommand: true },
+  ...BACKEND_NOTICES,
   list_missing: { title: "The player list didn't load.", text: "You can still set the stats yourself." },
   player_missing: { title: (player) => `${player}'s stats didn't load.`, text: "Your own stats haven't changed." },
   server_error: { title: "Something went wrong on the server.", text: "Your stats are safe. Please try again." },
@@ -107,7 +123,7 @@ export const PAGE = {
 };
 
 export const EMPTY = {
-  backendOff: "The backend has to run first.",
+  backendOff: noAnswer,
   nothingSet: "Pick a player, or set all 17 stats.",
   serverError: "The server had a problem.",
   workingOut: "Working out the value",

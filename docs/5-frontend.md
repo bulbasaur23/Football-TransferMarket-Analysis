@@ -74,7 +74,7 @@ The words next to it use the same number, written as "€134.3m".
 |---|---|
 | The backend is not running | Shows the command that starts it, and "Try again" |
 | It stops in the middle | Keeps the stats, and marks the old prediction "Not updated" |
-| It doesn't answer | Gives up after 10 seconds and says so |
+| It doesn't answer | Gives up after 10 seconds and says so. An online version waits 30 seconds, because a free host is slower |
 | A name is not in the list | Suggests another spelling and says who is in the list |
 
 The page checks numbers to help the visitor. The backend checks them again, because anyone can send it a request without using the page.
@@ -91,7 +91,7 @@ The list was right for Saka, and loading Blas worked. **Only together did they b
 
 ## How it was checked
 
-- **291 automatic tests** cover the website. In more than half of them, a pretend visitor clicks and types on the page.
+- **More than 290 automatic tests** cover the website. In more than half of them, a pretend visitor clicks and types on the page.
 - **All 1,483 players** were checked in the first chart at five widths. No text covers other text.
 - **The whole site was used with the real backend:** with a mouse, with only a keyboard, at laptop and phone size, and while the backend was stopped and started again.
 - **A separate reviewer** tested every part and then the whole site. The first answer for the whole site was "not ready". After the fixes it was "ready".

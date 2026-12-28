@@ -341,7 +341,7 @@ def test_player_number_in_a_prediction(client):
 # Errors
 
 
-@pytest.mark.parametrize("body", ["", "{", "[]", "5", '"text"', "null", b"\xff\xfe\xfa", "[" * 200_000])
+@pytest.mark.parametrize("body", ["", "{", "[]", "5", '"text"', "null", b"\xff\xfe\xfa", "[" * 9_000])
 def test_unreadable_requests(client, body):
     response = client.post("/check", content=body, headers={"Content-Type": "application/json"})
     assert fields(response) == {}

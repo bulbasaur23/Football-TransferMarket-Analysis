@@ -1,6 +1,8 @@
 // The connection to the Python backend. Every problem arrives as a BackendError with one of its codes.
 
-const LONGEST_WAIT = 10_000; // milliseconds
+/** In milliseconds. The free host is slow when several people use the website at once. */
+export const longestWait = (online) => (online ? 30_000 : 10_000);
+const LONGEST_WAIT = longestWait(import.meta.env.PROD); // only the online website is a built one
 
 export class BackendError extends Error {
   constructor(code, message, fields = {}) {

@@ -127,7 +127,21 @@ Open http://localhost:5173. To stop either one, press Ctrl + C in its terminal.
 npm.cmd --prefix frontend test
 ```
 
-There are 511 tests for the data, the models and the backend, which take about two minutes, and 291 for the website. Without the data files, some of the first group are skipped.
+There are 526 tests for the data, the models and the backend, which take about two minutes, and 293 for the website. Without the data files, some of the first group are skipped.
+
+## Put it online
+
+The pages and the backend can run together from one address, for example on [Render](https://render.com/). First build the pages, and then make the package:
+
+```powershell
+npm.cmd --prefix frontend run build
+```
+
+```powershell
+.venv\Scripts\python.exe -m backend.make_package
+```
+
+This creates the folder `package` with everything the host needs, and the settings for Render in `render.yaml`. **Put this folder only in a private repository,** because it holds player data and the trained models.
 
 ## How it works
 

@@ -1,0 +1,14 @@
+# Settings for the host, Render. backend.make_package copies this file into the package.
+services:
+  - type: web
+    name: footstatseval
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements-lock.txt
+    startCommand: uvicorn backend.api.site:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: OMP_NUM_THREADS # the free plan has a small part of one processor
+        value: "1"

@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { getOptions, getPlayer, getPlayers, predict } from "../api.js";
+import { getOptions, getPlayer, getPlayers, longestWait, predict } from "../api.js";
 import { failure, json, nothingThere, refused, useBackend } from "./backend.js";
 
 test("each question goes to its own address", async () => {
@@ -41,6 +41,10 @@ describe("when the backend isn't running", () => {
     const fetch = useBackend();
     await getOptions();
     expect(fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  test("the online website waits longer, because the free host is slow", () => {
+    expect([longestWait(false), longestWait(true)]).toEqual([10_000, 30_000]);
   });
 
   test("it gives up after ten seconds", async () => {

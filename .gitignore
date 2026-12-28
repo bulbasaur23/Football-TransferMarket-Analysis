@@ -3,6 +3,9 @@
 /data/
 /artifacts/
 
+# What goes to the host. It holds player data and trained models
+/package/
+
 # Python
 .venv/
 __pycache__/

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ALL_INPUTS, GROUPS, INPUT_NAMES, NOTICES, POSITIONS, SLIDES, STATS } from "../text.js";
+import { ALL_INPUTS, GROUPS, INPUT_NAMES, NOTICES, POSITIONS, SLIDES, STATS, wordsAboutBackend } from "../text.js";
 import * as text from "../text.js";
 import options from "./options.json";
 
@@ -58,4 +58,12 @@ test("headings have no full stop, sentences do", () => {
 test("the new prediction, for screen readers", () => {
   expect(text.spokenResult("134.3 million euros", "Undervalued")).toBe("Predicted value 134.3 million euros. Undervalued.");
   expect(text.YEAR_CHART.recordedOn("3 June 2026")).toBe("Recorded, 3 June 2026");
+});
+
+test("online, no message asks a visitor to start the backend", () => {
+  const online = wordsAboutBackend(true);
+  expect(Object.keys(online)).toEqual(Object.keys(wordsAboutBackend(false)));
+  expect(online.backend_off).toEqual({ title: "The website isn't answering.", text: "It may be waking up. Wait a minute, then try again." });
+  expect(online.backend_stopped).toEqual({ title: "The website stopped answering.", text: "Your stats are safe. Wait a minute, then try again." });
+  expect(JSON.stringify(Object.values(online))).not.toMatch(/backend|start it|project folder/i);
 });

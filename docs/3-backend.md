@@ -105,7 +105,7 @@ Then open http://127.0.0.1:8000/docs, choose an address and click **Try it out**
 
 ## How it was checked
 
-- 511 automatic tests pass for the whole project so far.
+- More than 500 automatic tests pass for the data, the models and the backend.
 - We broke the backend code on purpose in more than 100 ways. The tests, some of them added along the way, now catch every one.
 - All 1,483 real players went through the backend. Their labels are the same as in the final test of stage 2.
 - Separate reviewers tried more than 1,300 times to get a recorded value or real stats out of an answer that should not contain them. No attempt worked.
